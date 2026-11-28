@@ -1,7 +1,7 @@
 {
   "name": "dsh-ptc-cordis-preset",
-  "version": "0.28.0",
-  "description": "PTC 创造模式预设:PTC 全部能力 + 创造模式的 Cordis 工具集与编写技能,以声明式注册进入模式名录。仅支持 dsh >=0.2.3-alpha.1。· A Creation-mode preset on top of PTC: the Cordis toolset and authoring skills, declared straight onto the preset roster. Requires dsh >=0.2.3-alpha.1.",
+  "version": "0.29.0",
+  "description": "PTC 创造模式预设:PTC 全部能力 + 创造模式的 Cordis 工具集与编写技能,以声明式注册进入模式名录。仅支持 dsh >=0.2.3-alpha.3。· A Creation-mode preset on top of PTC: the Cordis toolset and authoring skills, declared straight onto the preset roster. Requires dsh >=0.2.3-alpha.3.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -17,7 +17,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.3-alpha.1"
+    "dsh": ">=0.2.3-alpha.3"
   },
   "dsh": {
     "bundle": {
@@ -26,6 +26,7 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-ui-settings"
       ],
@@ -60,7 +61,7 @@
   "license": "MIT",
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh": ">=0.2.3-alpha.1",
+    "@deepseek-ai/dsh": ">=0.2.3-alpha.3",
     "@deepseek-ai/schemastery": "^3.19.0"
   },
   "peerDependenciesMeta": {

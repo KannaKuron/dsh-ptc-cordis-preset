@@ -8,7 +8,7 @@
  * guidance). Creation mode is based on standard; this plugin contributes the
  * missing fourth combination: PTC mode PLUS the Creation-mode additions.
  *
- * HOW (declarative, dsh >= 0.2.3-alpha.1): directory presets are gone — the preset
+ * HOW (declarative, dsh >= 0.2.3-alpha.3): directory presets are gone — the preset
  * is a definition registered through `ctx.agentPresets.register()` whose rows
  * come from src/composition.js (the committed, reviewable data: the shipped
  * `ptc` preset rows plus the `cordis` persona / `tool-cordis` row / skill
@@ -84,7 +84,7 @@ const MARKER_FILE = '.plugin-managed.json'
 export const COVERAGE_CAPABILITY = 'ptcCordisPreset'
 
 /**
- * Row Config = the settings surface on dsh >= 0.2.3-alpha.1 (values persist
+ * Row Config = the settings surface on dsh >= 0.2.3-alpha.3 (values persist
  * under the row id; the patch row id is 'ptc-cordis'). Empty since v0.28.0:
  * the experimental Python backend this plugin used to switch to was removed
  * upstream, so no preset-owned setting remains. An empty schema serves NO
@@ -339,7 +339,7 @@ async function publishPresetCoverage(ctx) {
   }
 }
 
-// ── declarative registration (dsh >= 0.2.3-alpha.1) ──────────────────────────
+// ── declarative registration (dsh >= 0.2.3-alpha.3) ──────────────────────────
 //
 // A preset is a definition registered through agentPresets.register(); the
 // directory materializer is gone. The cleanup below only removes the tree
@@ -399,19 +399,17 @@ function cleanupLegacyTree() {
 /**
  * Probe the host preset deltas for the composition.
  *
- * `timeContext` / `toolSchedule` / `pluginMarket` are the 0.2.1 rows: alpha.1
- * added a `time-context` row (durable clock readings) and a `tool-schedule`
- * row (the reminder tools) to every full-tool official preset, alpha.3
- * REMOVED the subagent schedule_* toolFilter deny, and alpha.4 appended a
- * `tool-plugin-market` row after `tool-plugin-manager`.
+ * `timeContext` / `toolSchedule` are rows alpha.1 added to every full-tool
+ * official preset; `pluginMarket` is the manager-companion row (enabled on
+ * the cordis side, disabled on the ptc side), and `office` / tool-document
+ * follows `present` on standard/ptc. alpha.3 removed the subagent
+ * schedule_* toolFilter deny, so the composition emits no toolFilter.
  *
- * `executorPlugin` marks the 0.2.2-alpha.2 tool-execution architecture: the
- * packages tool-executor-native/-ptc exist, PTC mounts the executor row
- * instead of the deprecated presentation selector, the subagent config
- * renamed `modelSelectionSettings` to `modelSelection` + opt-in
- * `modelDiscovery`, and list-agents folded into the control row.
- * `profileContext` is the host fact the manager/market rows gate on since
- * alpha.2 (`!!js "!ctx.get('profileContext')"`) — computed from the live
+ * PTC mounts the tool-registry-ptc row (the 0.2.3-alpha.3 tool-execution
+ * architecture; alpha.2 named it tool-executor-ptc), the subagent config
+ * carries `modelSelection` + opt-in `modelDiscovery`, and list-agents folded
+ * into the control row. `profileContext` is the host fact the manager/market
+ * rows gate on (`!!js "!ctx.get('profileContext')"`) — computed from the live
  * service, not the package set.
  *
  * A preset row whose package is absent rejects the WHOLE mount, so the rows
@@ -444,7 +442,7 @@ export async function probeHostExtras(ctx, resolve) {
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-time-context')).then(Boolean),
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-tool-schedule')).then(Boolean),
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-plugin-market/tools')).then(Boolean),
-    Promise.resolve(safe(ok, '@deepseek-ai/dsh-tool-office')).then(Boolean),
+    Promise.resolve(safe(ok, '@deepseek-ai/dsh-tool-document')).then(Boolean),
   ])
   let profileContext = false
   try {

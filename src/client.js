@@ -8,7 +8,7 @@
  * the dedupe switch mirrored from dsh-gitbash-shell's own row (only rendered
  * while the peer is present). The preset-capabilities fold and its
  * pythonRuntime knob were removed with the upstream CPython backend
- * (dsh 0.2.3-alpha.2). Hand-drawn collapsible section (header always visible,
+ * (dsh 0.2.3-alpha.3). Hand-drawn collapsible section (header always visible,
  * body mounted only while open; the ui-primitives entry reachable from the
  * restricted require does not expose a disclosure component).
  * This bundle only renders and writes; the Host half owns the registration.
@@ -578,7 +578,7 @@ window.__ModuleLoader__.load({
 				);
 			}
 
-			var Chevron = icon("IconChevronDownOutline14");
+			var Chevron = icon("IconChevronDownOutlineRegular");
 
 			var peerOptions = [
 				{ id: "on", label: t("peer.on"), value: true },

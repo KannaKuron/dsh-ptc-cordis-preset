@@ -1,5 +1,5 @@
 /**
- * Regenerate tests/fixtures/official-preset-rows.0.2.3-alpha.2.json from a dsh checkout.
+ * Regenerate tests/fixtures/official-preset-rows.0.2.3-alpha.3.json from a dsh checkout.
  *
  * The fixture is a capture of the shipped preset rows — `{cordis,ptc}.patch.yml`
  * parsed with the Loader's own dialect and with every `!!js` condition evaluated
@@ -10,10 +10,10 @@
  * Usage: node tools/gen-official-preset-fixture.mjs [out.json]
  *        DSH_CHECKOUT=/path/to/deepseek-harness (default: the local checkout)
  *
- * The YAML reader and the `entryListSchema` dialect come from the checkout's
- * built desktop app (apps/desktop/.desktop-build/targets/mac-arm64/dsh); when
- * that build is absent, point DESKTOP_BUILD at any installed dsh tree that
- * carries @deepseek-ai/cordis-plugin-include and js-yaml.
+ * The YAML dialect is recreated here with the `yaml` package: alpha.3 stopped
+ * exporting `entryListSchema` from @deepseek-ai/cordis-plugin-include, so the
+ * reader keeps the `!!js` scalar tag the Loader resolves into `{__jsExpr}`.
+ * Point DESKTOP_BUILD at any installed dsh tree that carries `yaml`.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -23,8 +23,10 @@ import { join } from 'node:path'
 const HARNESS = process.env.DSH_CHECKOUT ?? '/Users/kanna/project/deepseek-harness'
 const DESKTOP = process.env.DESKTOP_BUILD ?? join(HARNESS, 'apps/desktop/.desktop-build/targets/mac-arm64/dsh')
 const req = createRequire(pathToFileURL(join(DESKTOP, 'index.js')).href)
-const yaml = req('js-yaml')
-const { entryListSchema } = await import(pathToFileURL(join(DESKTOP, 'node_modules/@deepseek-ai/cordis-plugin-include/lib/index.js')).href)
+const yaml = req('yaml')
+const jsOptions = {
+  customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: data => ({ __jsExpr: data }) }],
+}
 const PRESETS = join(HARNESS, 'packages/bundle/web-app/presets')
 
 const isJsExpr = v => typeof v === 'object' && v !== null && Object.hasOwn(v, '__jsExpr')
@@ -41,7 +43,7 @@ function resolve(value, ctx, baseUrl) {
 }
 function official(preset) {
   const file = join(PRESETS, `${preset}.patch.yml`)
-  const doc = yaml.load(readFileSync(file, 'utf8'), { schema: entryListSchema })
+  const doc = yaml.parse(readFileSync(file, 'utf8'), jsOptions)
   const row = doc[0].insert.find(r => r.id === `preset-${preset}`)
   const ctx = { get: n => (n === 'profileContext' ? {} : undefined) }
   return { rows: resolve(row.config.plugins, ctx, pathToFileURL(file).href), conditional: conditionalDisabled(row.config.plugins) }
@@ -79,7 +81,7 @@ const out = {
   ptc: portable(ptc.rows),
   conditionalDisabled: { cordis: cordis.conditional, ptc: ptc.conditional },
 }
-const target = process.argv[2] ?? new URL('../tests/fixtures/official-preset-rows.0.2.3-alpha.2.json', import.meta.url).pathname
+const target = process.argv[2] ?? new URL('../tests/fixtures/official-preset-rows.0.2.3-alpha.3.json', import.meta.url).pathname
 writeFileSync(target, JSON.stringify(out, null, 2) + '\n')
 console.log('wrote', target, '| cordis rows', out.cordis.length, '| ptc rows', out.ptc.length,
   '| conditional disabled', out.conditionalDisabled.cordis.length + out.conditionalDisabled.ptc.length)

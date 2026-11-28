@@ -13,7 +13,7 @@ The shipped Creation mode is built on **Standard**. This plugin supplies the mis
 - **🧬 Self-referential Cordis toolset** — `cordis_inspect` / `cordis_define` / `cordis_run` / `cordis_stop` / `cordis_undefine`: read the live runtime, define/run/stop dynamic plugin packages
 - **📐 Two-planes persona** — host-composition vs agent-preset ownership rules, plus how to compose under Code Mode
 - **📚 Composition-authoring skills travel with the preset** — `editing-cordis-compositions` / `cordis-plugin-development`
-- **⏰🔔 Official rows ride along** — `time-context`, `tool-schedule`, `tool-plugin-market` and `tool-office` (alpha.2) join only when their packages resolve from the host; manager/market follow the live `profileContext` service
+- **⏰🔔 Official rows ride along** — `time-context`, `tool-schedule`, `tool-plugin-market` and `tool-document` (alpha.3) join only when their packages resolve from the host; manager/market follow the live `profileContext` service
 - **🚫 The workflow tool is never offered** — matching the official PTC mode. The `workflow-ptc` / `tool-workflow` rows stay in the composition but permanently disabled, so alignment diffs remain row-for-row. Sub-agent orchestration and parallel calls stay available inside `run_code`
 
 ## Install
@@ -23,15 +23,15 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 # source and Releases: https://github.com/KannaKuron/dsh-ptc-cordis-preset
 ```
 
-Requires **dsh >= 0.2.3-alpha.1** (rows aligned with 0.2.3-alpha.2) and Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
+Requires **dsh >= 0.2.3-alpha.3** (rows aligned with 0.2.3-alpha.3) and Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
 
 ## How it works
 
 Since dsh 0.2.x presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. It registers `ptc-cordis` once at startup (the composition data lives in `src/composition.js`) and never re-registers for a runtime switch:
 
-- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.3-alpha.2.json` — an upstream row add or default change turns `npm test` red immediately
+- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.3-alpha.3.json` — an upstream row add or default change turns `npm test` red immediately
 - **Skills track the deployment**: `customSkillDirs` points at the `skills/` directory beside the **installed** `@deepseek-ai/dsh-agent-preset` — no snapshot in this repo
-- **Optional rows ride a probe**: `time-context` / `tool-schedule` / `tool-plugin-market` / `tool-office` join only when their packages resolve from the host's module base (`probeHostExtras`, the same base rows mount from). `tool-subagent-control` always carries `config.interrupt: false`, matching all three official full presets; `tool-plugin-manager` / `tool-plugin-market` follow the live `profileContext` on the creation side; any resolution failure degrades to "absent", never rejects the preset mount
+- **Optional rows ride a probe**: `time-context` / `tool-schedule` / `tool-plugin-market` / `tool-document` join only when their packages resolve from the host's module base (`probeHostExtras`, the same base rows mount from). `tool-subagent-control` always carries `config.interrupt: false`, matching all three official full presets; `tool-plugin-manager` / `tool-plugin-market` follow the live `profileContext` on the creation side; any resolution failure degrades to "absent", never rejects the preset mount
 - **Legacy-tree cleanup**: versions before v0.16.0 materialized `~/.dsh/.agent-presets/ptc-cordis/`; startup removes that tree only when `.plugin-managed.json` proves it untouched, and only logs when you edited it
 
 ### Update & uninstall
@@ -68,7 +68,7 @@ npm test   # node --test, 33 smoke tests (offline, no build; the count tracks np
 
 There is no build step: `src/index.js`, `src/composition.js` and `src/client.js` are the shipped artifacts.
 
-`tests/fixtures/official-preset-rows.0.2.3-alpha.2.json` holds the official dsh 0.2.3-alpha.2 preset rows as a **capture** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); it locks the declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs` (`DSH_CHECKOUT` / `DESKTOP_BUILD` override the paths).
+`tests/fixtures/official-preset-rows.0.2.3-alpha.3.json` holds the official dsh 0.2.3-alpha.3 preset rows as a **capture** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); it locks the declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs` (`DSH_CHECKOUT` / `DESKTOP_BUILD` override the paths).
 
 ## Cooperation with dsh-gitbash-shell
 

@@ -5,6 +5,16 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.29.0 — 2026-11-28
+
+**类型**:breaking(feat:适配 dsh 0.2.3-alpha.3)
+
+- **宿主下限**:`engines.dsh` 与 peer `@deepseek-ai/dsh` 统一抬到 `>=0.2.3-alpha.3`;旧宿主请留在 v0.28.0。本轮只进 `alpha适配` 分支,不合并 `main`、不发 npm。
+- **组合对齐 alpha.3**:PTC 执行器行改 `tool-registry-ptc` / `@deepseek-ai/dsh-tool-registry-ptc`;文档行改 `tool-document` / `@deepseek-ai/dsh-tool-document`;`tool-fs` 不再写 `config:{applyPatch:false}`,跟随官方默认提供 `apply_patch`。位置与官方 `ptc.patch.yml` 逐行对齐。
+- **fixture**:重建 `tests/fixtures/official-preset-rows.0.2.3-alpha.3.json`(runtime 0.2.3-alpha.3,cordis 23 行 / ptc 24 行);生成器改用 `yaml` 2.x 的 `customTags` 解析 `!!js`,因为 alpha.3 的 `@deepseek-ai/cordis-plugin-include` 不再导出 `entryListSchema`。
+- **宿主探针 / client**:`probeHostExtras` 的 document 探针改解析 `@deepseek-ai/dsh-tool-document`;client 的 `dsh.client.inject` 补 `@deepseek-ai/dsh-client-ui-primitives`,并修正一个不存在的下拉图标名。
+- **验证**:`npm test` 33 tests / 33 pass;fixture 生成器对新 preset 行求值通过;隔离 dsh 0.2.3-alpha.3 实例中 `/api/agentPresets/list` 的 `ptc-cordis` 无 `broken`,`tool-executor-ptc ... never started` 消失,模式选择器出现「PTC 创造模式」;插件详情页设置卡 `pc-pageCard` 只渲染「插件联动」一行、无 Python 文案、0 pageerror。README / README_EN / AGENTS / locale 同步 alpha.3 事实。
+
 ## v0.28.0 — 2026-11-28
 
 **类型**:breaking(feat:适配 dsh 0.2.3-alpha.2,删除 Python PTC 后端)
