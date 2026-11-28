@@ -8,16 +8,15 @@
  * guidance). Creation mode is based on standard; this plugin contributes the
  * missing fourth combination: PTC mode PLUS the Creation-mode additions.
  *
- * HOW (declarative, dsh >= 0.2.2-rc.1): directory presets are gone — the preset is
- * a definition registered through `ctx.agentPresets.register()` whose rows
+ * HOW (declarative, dsh >= 0.2.3-alpha.1): directory presets are gone — the preset
+ * is a definition registered through `ctx.agentPresets.register()` whose rows
  * come from src/composition.js (the committed, reviewable data: the shipped
  * `ptc` preset rows plus the `cordis` persona / `tool-cordis` row / skill
  * config). Progressive skills resolve live beside @deepseek-ai/dsh-agent-preset,
  * so preset-authoring guidance tracks the deployment instead of a frozen
- * snapshot. The registration re-runs when the pythonRuntime knob flips
- * (loader/volatile-update on this row); new sessions pick it up
- * immediately, sessions pinned to the preset keep their revision until
- * recomposed.
+ * snapshot. Registration happens once at startup; new sessions pick the
+ * definition up immediately, sessions pinned to the preset keep their revision
+ * until recomposed.
  *
  * On startup the plugin also cleans up the directory tree OLD versions of
  * this plugin materialized under ~/.dsh/.agent-presets/ptc-cordis — only
@@ -26,21 +25,16 @@
  */
 import { createHash } from 'node:crypto'
 import {
-  cpSync,
   existsSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { PRESET_META, pluginsFor, presetMetaFor } from './composition.js'
-import { snapshotPath } from './snapshot-path.js'
-import { PYTHON_GUIDANCE, PYTHON_MIN_VERSION, PYTHON_RUNTIME_PACKAGE, discoverPython, resolvePythonPackage } from './python-probe.js'
 
 /**
  * The schemastery module, resolved LAZILY (v0.13.2): `@deepseek-ai/schemastery`
@@ -90,194 +84,16 @@ const MARKER_FILE = '.plugin-managed.json'
 export const COVERAGE_CAPABILITY = 'ptcCordisPreset'
 
 /**
- * Experimental Python PTC backend (v0.15.0), DEFAULT OFF. The authoritative
- * value is this row's Config field `pythonRuntime`; the host half mirrors it
- * into a JSON snapshot the bundle patch reads at boot (`cordis.patch.yml`),
- * because a loader `!!js` expression cannot see a Config value — see the
- * long note in that file for why the swap cannot happen inside a preset
- * composition at all.
+ * Row Config = the settings surface on dsh >= 0.2.3-alpha.1 (values persist
+ * under the row id; the patch row id is 'ptc-cordis'). Empty since v0.28.0:
+ * the experimental Python backend this plugin used to switch to was removed
+ * upstream, so no preset-owned setting remains. An empty schema serves NO
+ * namespace, so the Plugins-page card must not depend on its own form being
+ * "ready" — it registers from the slot and renders the peer switch alone.
+ * Absent (undefined) when schemastery is unresolvable: cordis then passes the
+ * row config through unvalidated instead of the whole row disappearing.
  */
-const DEFAULT_PYTHON_RUNTIME = false
-/** Boot-time snapshot the patch's `!!js` expressions read (dshHomePath-relative). */
-const RUNTIME_SNAPSHOT_FILE = 'ptc-cordis-runtime.json'
-
-/**
- * Row Config = the settings surface on dsh >= 0.2.2 (values persist under the
- * row id; the patch row id is 'ptc-cordis'). Absent (undefined) when
- * schemastery is unresolvable: cordis then passes the row config through
- * unvalidated instead of the whole row disappearing.
- */
-export const Config = Schema === null ? undefined : Schema.object({
-  // v0.20.0: the workflow knob is retired — the composition no longer offers
-  // the workflow tool on any side, matching the official ptc patch. Stale
-  // workflow values in old settings snapshots are simply ignored.
-  pythonRuntime: Schema.boolean().default(DEFAULT_PYTHON_RUNTIME).volatile(),
-  // Explicit interpreter override (v0.15.1): the field the probe chain reads
-  // first, and the only way to point a GUI-launched profile at a >= 3.10 python
-  // when PATH hides every candidate. Empty = discovery only.
-  pythonBin: Schema.string().default("").volatile(),
-})
-
-/** Read one Config value: a Volatile ref, or a plain value when Config is unavailable. */
-export function valueOf(value) {
-  return value && typeof value.get === 'function' ? value.get() : value
-}
-
-// ── experimental Python PTC runtime switch (v0.15.0) ────────────────────────
-//
-// The switch cannot be applied by this plugin's own row: the base bundle owns
-// the `ptc-runtime` row and a preset composition cannot reach it (see
-// cordis.patch.yml for the three code citations). The bundle patch therefore
-// decides at BOOT, from a JSON snapshot, whether to drop the Node row and
-// insert `dsh-ptc-cordis-preset/runtime`. This section is the authoritative
-// side of that snapshot: the row Config value is the truth, the snapshot is
-// its one-way projection, and an unusable backend is refused here — before it
-// can cost a profile its PTC runtime.
-
-/** Resolve one pythonRuntime value to a side: only explicit true is ON. */
-export function pythonRuntimeOf(value) {
-  return valueOf(value) === true
-}
-
-/**
- * Where the patch's `!!js` expressions look for the snapshot. `dshHomePath` is
- * provided by app-boot before the tree mounts, so both halves agree on the
- * path; DSH_HOME / ~/.dsh is the fallback for a host without that service.
- */
-export function runtimeSnapshotPath(ctx) {
-  return snapshotPath(ctx)
-}
-
-/** Read the snapshot; absent or unreadable means "off" (the patch's own default). */
-export function readRuntimeSnapshot(file) {
-  try {
-    const parsed = JSON.parse(readFileSync(file, 'utf8'))
-    return {
-      pythonRuntime: parsed?.pythonRuntime === true,
-      ready: parsed?.ready === true,
-      reason: parsed?.reason ?? undefined,
-      pythonBin: parsed?.pythonBin ?? undefined,
-      version: parsed?.version ?? undefined,
-      updatedAt: parsed?.updatedAt ?? undefined,
-    }
-  } catch {
-    return { pythonRuntime: false, ready: false, reason: 'snapshot absent' }
-  }
-}
-
-/** Project the switch into the snapshot the boot patch reads; best effort. */
-export function writeRuntimeSnapshot(file, value) {
-  try {
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, `${JSON.stringify({
-      pythonRuntime: value.pythonRuntime === true,
-      ready: value.ready === true,
-      reason: value.reason ?? null,
-      pythonBin: value.pythonBin ?? null,
-      version: value.version ?? null,
-      updatedAt: new Date().toISOString(),
-      managedBy: MANAGED_BY,
-    }, null, 2)}\n`, { mode: 0o600 })
-    return true
-  } catch (error) {
-    console.log(`${TAG} runtime snapshot write failed (${error?.message ?? error}) — the Python switch stays at the official Node backend until the path is writable`)
-    return false
-  }
-}
-
-/**
- * Preflight for the switch: POSIX platform, the backend package resolvable
- * from this plugin's tree, and a CPython >= 3.10 interpreter that the probe
- * can name. Every failure is collected (not short-circuited) so the refusal
- * message lists everything the user would have to fix.
- * @param {object} input
- * @param {object} [input.config] - row Config, for an explicit `pythonBin`.
- * @param {object} [input.ctx] - cordis context (loader-resolver fallback).
- * @param {string} [input.platform] - platform override for tests.
- * @param {Function} [input.discover] - interpreter discovery override for tests.
- * @param {Function} [input.resolve] - package resolution override for tests.
- * @returns {Promise<{ok: boolean, problems: string[], interpreter: object, resolve: object}>}
- */
-export async function probePythonRuntime({ config, ctx, platform = process.platform, discover, resolve } = {}) {
-  const problems = []
-  if (platform === 'win32') problems.push('the experimental CPython backend is POSIX-only (its constructor throws at load on Windows)')
-  const resolution = await (resolve ?? resolvePythonPackage)({ fromUrl: import.meta.url, ctx })
-  if (!resolution.ok) problems.push(`${PYTHON_RUNTIME_PACKAGE} is not resolvable (${resolution.failures.join(' | ')})`)
-  // Same resolution base the patch's `!!js` guard uses (the PROFILE directory,
-  // not this package): a package manager that pruned the optional dependency
-  // leaves the plugin tree resolvable through the loader but the boot guard
-  // false, so reporting ready here would claim an ON that never takes effect.
-  let profileDir
-  try {
-    profileDir = ctx?.get?.("profileContext")?.dir
-  } catch {
-    profileDir = undefined
-  }
-  if (typeof profileDir === "string" && profileDir !== "") {
-    try {
-      const { createRequire } = await import("node:module")
-      createRequire(`${profileDir}/`).resolve(PYTHON_RUNTIME_PACKAGE)
-    } catch (error) {
-      problems.push(`${PYTHON_RUNTIME_PACKAGE} is not resolvable from the profile directory (${error?.message ?? error}) — the boot-time guard would keep the official Node row, so this ON cannot take effect`)
-    }
-  }
-  const interpreter = (discover ?? discoverPython)({ explicit: valueOf(config?.pythonBin) })
-  if (!interpreter.ok) {
-    problems.push(`no CPython >= ${PYTHON_MIN_VERSION.join('.')} interpreter found (tried ${interpreter.attempts.map((attempt) => `${attempt.bin}: ${attempt.detail}`).join(' | ')})`)
-  }
-  return { ok: problems.length === 0, problems, interpreter, resolve: resolution }
-}
-
-/**
- * Reconcile the boot snapshot with the authoritative switch value. Runs on
- * every startup and on every flip: an ON whose preflight fails writes OFF, so
- * the Node row keeps its place and the profile never loses `ptcRuntime`; an ON
- * that passes records the interpreter it proved, which the runtime row reuses.
- * @param {object} ctx - cordis context.
- * @param {object} input
- * @param {object} [input.config] - row Config (explicit `pythonBin`).
- * @param {boolean} input.pythonRuntimeOn - authoritative switch value.
- * @param {Function} [input.probe] - preflight override for tests.
- * @returns {Promise<{file: string, applied: boolean, reason: string}>}
- */
-export async function syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn, probe } = {}) {
-  const file = runtimeSnapshotPath(ctx)
-  if (!pythonRuntimeOn) {
-    const previous = readRuntimeSnapshot(file)
-    if (previous.pythonRuntime || previous.ready) writeRuntimeSnapshot(file, { pythonRuntime: false, ready: false, reason: 'switch off' })
-    return { file, applied: false, reason: 'switch off' }
-  }
-  const result = await (probe ?? probePythonRuntime)({ config, ctx })
-  if (!result.ok) {
-    const reason = result.problems.join('; ')
-    writeRuntimeSnapshot(file, { pythonRuntime: false, ready: false, reason })
-    console.log(`${TAG} Python runtime switch is ON but the backend is not usable — keeping the official Node provider (run_code stays TypeScript). ${reason}. ${PYTHON_GUIDANCE}`)
-    return { file, applied: false, reason }
-  }
-  const interpreter = result.interpreter ?? {}
-  const next = {
-    pythonRuntime: true,
-    ready: true,
-    reason: 'preflight passed',
-    pythonBin: interpreter.bin,
-    version: Array.isArray(interpreter.version) ? interpreter.version.join('.') : undefined,
-  }
-  // Do NOT rewrite an equivalent snapshot (v0.15.1): `disabled` is re-evaluated
-  // on every access (vendor/loader/src/config/entry.ts:74) and the boot guard
-  // treats a snapshot written during THIS boot as not yet in effect, so bumping
-  // updatedAt on every start would flip the guard mid-boot and leave rows that
-  // already activated disagreeing with rows evaluated later — the exact
-  // inconsistency the guard exists to prevent. Only a real change rewrites it.
-  const current = readRuntimeSnapshot(file)
-  if (current.pythonRuntime && current.ready && current.pythonBin === next.pythonBin) {
-    return { file, applied: true, reason: 'ready (snapshot already current)' }
-  }
-  writeRuntimeSnapshot(file, next)
-  // Freshly written: the boot guard treats it as not yet in effect (the rows of
-  // THIS boot were evaluated before it existed), so the backend switches on the
-  // next start — the same contract the settings card states.
-  return { file, applied: false, reason: 'ready (takes effect on the next start)' }
-}
+export const Config = Schema === null ? undefined : Schema.object({})
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkgDir = join(here, '..')
@@ -503,7 +319,7 @@ async function detectGitBashCapability(ctx, timeoutMs = 1000, intervalMs = 25) {
  * @param {object} ctx - the plugin's mounting context.
  * @returns {Promise<void>} resolves once the service is provided (or failed).
  */
-async function publishPresetCoverage(ctx, pythonRuntimeOn = DEFAULT_PYTHON_RUNTIME) {
+async function publishPresetCoverage(ctx) {
   try {
     const gitBashCapability = await detectGitBashCapability(ctx)
     const gitBashActive = gitBashCapability?.active === true
@@ -511,11 +327,8 @@ async function publishPresetCoverage(ctx, pythonRuntimeOn = DEFAULT_PYTHON_RUNTI
     // registration path can drop the roster suffix while every official
     // preset already runs Git Bash.
     const inlinePatched = gitBashCapability?.inlinePatched === true
-    // One mutable object: the peer (dsh-gitbash-shell) reads this capability as
-    // the signal for both the Git Bash side and the Python backend, and the
-    // switch can flip after publication — the same reference then carries the
-    // new value instead of a second, drifting copy somewhere else.
-    const capability = { id: PRESET_ID, gitBashActive, inlinePatched, pythonRuntime: pythonRuntimeOn === true, pythonBackend: 'node' }
+    // One object: the peer (dsh-gitbash-shell) reads the Git Bash side from it.
+    const capability = { id: PRESET_ID, gitBashActive, inlinePatched }
     const dispose = ctx.provide(COVERAGE_CAPABILITY, capability)
     ctx.effect(() => dispose, 'dsh-ptc-cordis-preset: preset coverage capability')
     if (gitBashActive) console.log(`${TAG} coverage capability published (${COVERAGE_CAPABILITY}: Git Bash side active${inlinePatched ? ', inline-patched — roster suffix dropped' : ''} — dsh-gitbash-shell may suppress its duplicate variant)`)
@@ -526,7 +339,7 @@ async function publishPresetCoverage(ctx, pythonRuntimeOn = DEFAULT_PYTHON_RUNTI
   }
 }
 
-// ── declarative registration (dsh >= 0.2.2-rc.1) ─────────────────────────────
+// ── declarative registration (dsh >= 0.2.3-alpha.1) ──────────────────────────
 //
 // A preset is a definition registered through agentPresets.register(); the
 // directory materializer is gone. The cleanup below only removes the tree
@@ -678,17 +491,12 @@ async function registerPreset(ctx, { gitBashActive, inlinePatched, skillsDir, ho
 }
 
 /**
- * Declarative-era wiring: register once at startup, re-register when the
- * pythonRuntime knob flips (a volatile Config edit on this row — the profile
- * patch write lands as a loader/volatile-update event on this fiber), and keep
- * exactly one registration alive for the plugin's lifetime.
- *
- * The authoritative Python value still only takes effect after a restart (the
- * bundle patch is evaluated at boot), so this pass rewrites the snapshot for
- * the next boot and reports what it did. The workflow knob retired in v0.20.0:
- * the composition is side-fixed and only the Python flip re-registers it.
+ * Declarative-era wiring: register once at startup and keep exactly one
+ * registration alive for the plugin's lifetime. The composition is side-fixed;
+ * the Python backend knob (and its volatile re-registration) was removed in
+ * v0.28.0 together with the upstream backend.
  */
-async function runDeclarativeEra(ctx, config, coverage) {
+async function runDeclarativeEra(ctx, coverage) {
   cleanupLegacyTree()
 
   // Full capability (v0.20.1): beyond `active` we read the peer's additive
@@ -706,84 +514,19 @@ async function runDeclarativeEra(ctx, config, coverage) {
   // v0.21.2: await — the probe is fiber-backed (see detectOpsPresence).
   const opsProbe = await detectOpsPresence(ctx)
   const opsPresent = opsProbe.present
-  let pythonRuntimeOn = pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined)
-  const pythonSync = await syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn })
-  let pythonEffective = pythonRuntimeOn && pythonSync.applied
-  // pythonRuntime = USER INTENT (unchanged since v0.15.0; gitbash v0.26.0
-  // already consumes it). pythonBackend = what actually runs NOW, which the
-  // peer v0.26.1 gates its workflow mutex on; pythonIssue is a read-only reason.
-  if (coverage) coverage.pythonRuntime = pythonRuntimeOn
-  if (coverage) coverage.pythonIssue = pythonSync.reason ?? ''
-  // pythonRuntime = user intent, pythonBackend = what actually runs now; the
-  // peer gates its workflow mutex on the latter so an unusable ON does not cost
-  // it the workflow capability for nothing.
-  if (coverage) coverage.pythonBackend = pythonEffective ? 'python' : 'node'
-  let unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })
+  const unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })
   const probedRows = [
     hostExtras.timeContext && 'time-context',
     hostExtras.toolSchedule && 'tool-schedule',
     hostExtras.pluginMarket && 'plugin-market',
     hostExtras.office && 'office',
   ].filter(Boolean)
-  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (workflow tool permanently off, matching the official ptc preset" + (pythonEffective ? ', experimental Python backend pending restart' : '') + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
+  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (workflow tool permanently off, matching the official ptc preset" + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
     + (peerPwshTool ? ', peer pwsh switch ON — pwsh row kept' : '') + (probedRows.length ? ', optional rows: ' + probedRows.join(' + ') : '') + ')')
   ctx.effect(() => () => { void unregister() }, 'dsh-ptc-cordis-preset: declarative preset registration')
-
-  try {
-    ctx.on('loader/volatile-update', async (paths) => {
-      try {
-        const rows = Array.isArray(paths) ? paths : []
-        const touchedPython = rows.some((p) => Array.isArray(p) && p[0] === 'pythonRuntime')
-        if (!touchedPython) return
-
-        let changed = false
-        let nextPythonEffective = pythonEffective
-        if (touchedPython) {
-          const want = pythonRuntimeOf(valueOf(config.pythonRuntime))
-          if (want !== pythonRuntimeOn) {
-            pythonRuntimeOn = want
-            // Refused ONs never reach the snapshot, so the patch keeps the
-            // official Node row next boot; the composition follows suit.
-            const sync = await syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn })
-            nextPythonEffective = pythonRuntimeOn && sync.applied
-            if (coverage) coverage.pythonRuntime = pythonRuntimeOn
-            if (coverage) coverage.pythonIssue = sync.reason ?? ''
-            console.log(sync.applied
-              ? `${TAG} experimental Python backend switched ON — the PTC runtime is replaced on the next dsh start (the bundle patch is evaluated at boot)`
-              : `${TAG} experimental Python backend switch is ON but not applied (${sync.reason}) — run_code keeps the official Node backend. ${PYTHON_GUIDANCE}`)
-            changed = true
-          }
-        }
-        if (!changed) return
-        // The registry rejects a duplicate id (agent-preset-registry throws on
-        // any definition already present), so the live generation must be
-        // retired BEFORE the new composition mounts. v0.15.x mounted first and
-        // retired second: every flip threw "Duplicate agent preset: ptc-cordis"
-        // and silently kept the old composition (真机 0.1.7-rc.2 实证,2026-09-28).
-        // If the new mount fails, re-register the previous composition so the
-        // roster never loses the preset and the knob states stay truthful.
-        const prev = { pythonEffective }
-        const previous = unregister
-        await previous()
-        try {
-          unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })
-          pythonEffective = nextPythonEffective
-        } catch (error) {
-          unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })
-          throw error
-        }
-        if (coverage) coverage.pythonBackend = pythonEffective ? 'python' : 'node'
-        console.log(TAG + ' setting flipped — preset re-registered, new sessions pick it up immediately')
-      } catch (error) {
-        console.log(TAG + ' setting re-registration failed: ' + (error && error.message ? error.message : error))
-      }
-    })
-  } catch (error) {
-    console.log(TAG + ' volatile-update wiring failed: ' + (error && error.message ? error.message : error))
-  }
 }
 
-export async function apply(ctx, config) {
+export async function apply(ctx) {
   // The shim rides along every mount of this plugin — including the quiet
   // startup path — and degrades silently to v0.3.0's bare behavior when the
   // upstream shape is anything other than what we verified.
@@ -810,20 +553,18 @@ export async function apply(ctx, config) {
   }
 
   // ── cooperation capability for dsh-gitbash-shell (v0.14.0, their #7) ─────
-  // Published on BOTH host eras and before either branch below, so the peer's
-  // dedupe decision never depends on row activation order. The probe is
-  // bounded (1s); the promise is awaited only where the mutable capability
-  // object is needed to carry a later pythonRuntime flip.
-  const coveragePromise = publishPresetCoverage(ctx, pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined))
+  // Published before registration, so the peer's dedupe decision never depends
+  // on row activation order. The probe is bounded (1s).
+  const coveragePromise = publishPresetCoverage(ctx)
 
   // The preset is registered through the dsh >= 0.2.2 declarative registry;
   // there is no directory materializer any more.
   try {
-    await runDeclarativeEra(ctx, config, await coveragePromise)
+    await runDeclarativeEra(ctx, await coveragePromise)
   } catch (error) {
     console.log(TAG + ' declarative registration failed: ' + (error && error.message ? error.message : error))
   }
 }
 
 // Test surface: pure helpers, no Cordis context required.
-export const _internal = { PRESET_ID, COVERAGE_CAPABILITY, MARKER_FILE, DEFAULT_PYTHON_RUNTIME, PYTHON_RUNTIME_PACKAGE, RUNTIME_SNAPSHOT_FILE, classify, hashTree, installRegisterShim, valueOf, pythonRuntimeOf, runtimeSnapshotPath, readRuntimeSnapshot, writeRuntimeSnapshot, probePythonRuntime, syncRuntimeSnapshot, detectGitBash, publishPresetCoverage, probeHostExtras }
+export const _internal = { PRESET_ID, COVERAGE_CAPABILITY, MARKER_FILE, classify, hashTree, installRegisterShim, detectGitBash, publishPresetCoverage, probeHostExtras }

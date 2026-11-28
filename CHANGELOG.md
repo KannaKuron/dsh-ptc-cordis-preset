@@ -5,6 +5,16 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.28.0 — 2026-11-28
+
+**类型**:breaking(feat:适配 dsh 0.2.3-alpha.2,删除 Python PTC 后端)
+
+- **宿主下限**:`engines.dsh` 与 peer `@deepseek-ai/dsh` 统一抬到 `>=0.2.3-alpha.1`;旧宿主请留在 v0.27.0。本轮只进 `alpha适配` 分支,不合并 `main`、不发 npm。
+- **组合对齐 alpha.2**:`tool-subagent-control` 恒写 `config:{interrupt:false}`(不再取决于 office 探针);`tool-skill` 跟官方 cordis 带 `excludedSkills:['official-plugins','personalized-pages']`;manager / market 继续跟 `profileContext`;fixture 重建为 `tests/fixtures/official-preset-rows.0.2.3-alpha.2.json`(runtime 0.2.3-alpha.2,cordis 23 行 / ptc 24 行)。
+- **Python PTC 彻底删除**:官方 0.2.3-alpha 移除 `packages/ptc-runtime/ptc-runtime-python`,本插件随之删除 `Config.pythonRuntime` / `pythonBin`、`pythonBackend` 能力字段、`ptc-cordis-runtime.json` 快照、volatile-update 重注册、`python-probe.js`、`runtime.js`、`snapshot-path.js`、`cordis.patch.yml` 的 Python 运行时块与 `optionalDependencies` 的实验后端。run_code 只用官方 Node/TypeScript PTC 后端。
+- **设置卡**:删除「run_code 后端」fold 与 21 门词典里的 `sec.preset` / `python.*`;空 `Config` 只作为 configForms 命名空间门,卡片保留「与 dsh-gitbash-shell 去重」一行。旧 `pythonRuntime` / `pythonBin` 配置键由 schema 忽略,不迁移。
+- **验证**:`npm test` 33 tests / 33 pass;fixture 生成器对新 preset 行求值通过;README / README_EN / AGENTS / locale 同步 alpha.2 事实。
+
 ## v0.27.0 — 2026-11-12
 
 **类型**:feat(适配 dsh 0.2.2-rc.2 的 preset 行)

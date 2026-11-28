@@ -1,7 +1,7 @@
 {
   "$comment": "Generated from a dsh checkout by tools/gen-official-preset-fixture.mjs; do not hand-edit.",
   "source": "packages/bundle/web-app/presets/{cordis,ptc}.patch.yml",
-  "runtime": "0.2.2-rc.2",
+  "runtime": "0.2.3-alpha.2",
   "evaluatedFor": {
     "platform": "darwin",
     "profileContext": true
@@ -185,7 +185,13 @@
     },
     {
       "id": "tool-skill",
-      "name": "@deepseek-ai/dsh-tool-skill"
+      "name": "@deepseek-ai/dsh-tool-skill",
+      "config": {
+        "excludedSkills": [
+          "official-plugins",
+          "personalized-pages"
+        ]
+      }
     },
     {
       "id": "present",
@@ -396,7 +402,7 @@
     {
       "id": "tool-plugin-manager",
       "name": "@deepseek-ai/dsh-plugin-manager/tools",
-      "disabled": true
+      "disabled": false
     },
     {
       "id": "tool-plugin-market",

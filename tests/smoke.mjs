@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _internal, name as pluginName, inject as pluginInject } from '../src/index.js'
 
-const { PRESET_ID, MARKER_FILE, classify, hashTree, installRegisterShim, valueOf } = _internal
+const { PRESET_ID, MARKER_FILE, classify, hashTree, installRegisterShim } = _internal
 
 const presetAsset = readFileSync(new URL('../assets/preset.yml', import.meta.url), 'utf8')
 
@@ -144,7 +144,7 @@ test('client half is a ModuleLoader bundle with baseline requires only', () => {
     )
   }
   assert.ok(requires.includes('react') && requires.includes('@deepseek-ai/dsh-client-ui-primitives'))
-  // dsh >= 0.2.2 has one settings face: configForms. It is hard-injected,
+  // dsh >= 0.2.3-alpha.1 has one settings face: configForms. It is hard-injected,
   // like the official client plugins, so the card never depends on a
   // timing probe.
   assert.match(src, /exports\.inject = \["locale", "slots", "configForms"\]/)
@@ -222,7 +222,7 @@ test('manifest and package versions stay in sync', () => {
   // The client half's prefetch edges, exactly — locale + slots + settings.
   // A fourth entry (`@deepseek-ai/dsh-client-runtime`) sat here until v0.17.1:
   // that package has not shipped since dsh 0.1.2-alpha.1, the loader silently
-  // skips inject names with no row, and our host floor (>=0.2.2-rc.1) is far
+  // skips inject names with no row, and our host floor (>=0.2.3-alpha.1) is far
   // past its removal, so the entry was dead metadata. Listing the array in
   // full keeps a stale name from creeping back in.
   assert.deepEqual(pkg.dsh.client.inject, [
@@ -234,17 +234,17 @@ test('manifest and package versions stay in sync', () => {
 })
 
 test('package manifest declares the dsh peer the compatibility gate reads', () => {
-  // dsh 0.2.2 enforces exactly one thing at install and boot
+  // dsh 0.2.3-alpha.1 enforces exactly one thing at install and boot
   // (packages/boot/app-boot/src/plugin-compatibility.ts): every
   // peerDependencies entry named `@deepseek-ai/dsh` or `@deepseek-ai/dsh-*`,
   // compared with prereleases participating. A manifest with no such peer is
   // never validated at all, which is how this plugin used to be invisible to
-  // the gate. The range mirrors engines.dsh and stays open-ended: 0.2.2-rc.1
+  // the gate. The range mirrors engines.dsh and stays open-ended: 0.2.3-alpha.1
   // is the single-generation floor (v0.25.0), and an upper bound would only
   // disable the plugin on the next dsh line before any real break was observed.
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.2-rc.1')
-  assert.equal(pkg.engines.dsh, '>=0.2.2-rc.1')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.3-alpha.1')
+  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.1')
   assert.equal(pkg.engines.node, '>=24.9.0')
   // OPTIONAL keeps the gate intact while removing the install hazard: the gate
   // reads peerDependencies only, but a package manager with autoInstallPeers
@@ -260,7 +260,7 @@ test('client registers the Plugins-page settings seat (single seat)', () => {
   assert.match(text, /key: "dsh-ptc-cordis-preset"/, 'the Plugins-page seat is keyed by the PACKAGE name')
 })
 
-// ── dsh 0.2.2-rc.1 declarative era ───────────────────────────────────────────
+// ── dsh 0.2.3-alpha.1 declarative era ───────────────────────────────────────────
 
 test('composition module: rows stay on the creation side and split by gitbash capability', async () => {
   const { pluginsFor, PRESET_META } = await import('../src/composition.js')
@@ -268,7 +268,7 @@ test('composition module: rows stay on the creation side and split by gitbash ca
   assert.equal(PRESET_META.name, 'PTC 创造模式')
   const row = (rows, id) => rows.find((r) => r.id === id)
   {
-    // dsh >= 0.2.2-rc.1 is the only generation: the explicit executor row, no
+    // dsh >= 0.2.3-alpha.1 is the only generation: the explicit executor row, no
     // presentation fallback, and manager/market driven by the live profile.
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills' })
     assert.deepEqual(row(rows, 'tool-executor-ptc'), { id: 'tool-executor-ptc', name: '@deepseek-ai/dsh-tool-executor-ptc' })
@@ -395,7 +395,7 @@ test('declarative roster metadata follows the git bash side and mirrors the comm
     'an older peer without the flag keeps the v0.14.0 wording')
 })
 
-test('coverage capability answers dsh-gitbash-shell on both host eras', async () => {
+test('coverage capability answers dsh-gitbash-shell', async () => {
   const { COVERAGE_CAPABILITY, publishPresetCoverage, PRESET_ID: id } = _internal
   assert.equal(COVERAGE_CAPABILITY, 'ptcCordisPreset')
   const provided = []
@@ -405,7 +405,7 @@ test('coverage capability answers dsh-gitbash-shell on both host eras', async ()
     provide: (name, value) => { provided.push([name, value]); return () => {} },
     effect: (fn) => { effects.push(fn) },
   })
-  assert.deepEqual(provided, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: true, inlinePatched: false, pythonRuntime: false, pythonBackend: 'node' }]])
+  assert.deepEqual(provided, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: true, inlinePatched: false }]])
   // a v0.35.1+ peer (inlinePatched: true) is forwarded verbatim so the
   // registration path can drop the roster suffix
   const patchedProvided = []
@@ -414,55 +414,38 @@ test('coverage capability answers dsh-gitbash-shell on both host eras', async ()
     provide: (name, value) => { patchedProvided.push([name, value]); return () => {} },
     effect: (fn) => { effects.push(fn) },
   })
-  assert.deepEqual(patchedProvided, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: true, inlinePatched: true, pythonRuntime: false, pythonBackend: 'node' }]])
+  assert.deepEqual(patchedProvided, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: true, inlinePatched: true }]])
   assert.equal(id, 'ptc-cordis')
-  // the disposer rides the plugin fiber — one per publish call: this test now
-  // makes TWO publish calls (v0.17.3 added the inlinePatched-forwarding one),
-  // so the fiber carries two disposers.
+  // the disposer rides the plugin fiber — one per publish call
   assert.equal(effects.length, 2)
-  // the same capability object carries the Python backend side (v0.15.0): the
-  // peer reads ONE signal for both the Git Bash side and the runtime switch
-  const pythonOn = []
-  const capability = await publishPresetCoverage({
-    get: (name) => (name === 'gitBash' ? { active: true } : undefined),
-    provide: (name, value) => { pythonOn.push([name, value]); return () => {} },
-    effect: () => {},
-  }, true)
-  assert.deepEqual(pythonOn, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: true, inlinePatched: false, pythonRuntime: true, pythonBackend: 'node' }]])
-  // mutable by reference: a flip after publication reaches the peer without a
-  // second copy of the state existing anywhere
-  assert.equal(capability.pythonRuntime, true)
-  capability.pythonRuntime = false
-  assert.equal(pythonOn[0][1].pythonRuntime, false)
   // a host without dsh-gitbash-shell still gets the service, reported inactive —
   // the peer must never read "absent" as "nothing to dedupe" by accident
   const inactive = []
   await publishPresetCoverage({ get: () => undefined, provide: (name, value) => { inactive.push([name, value]); return () => {} }, effect: () => {} })
-  assert.deepEqual(inactive, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: false, inlinePatched: false, pythonRuntime: false, pythonBackend: 'node' }]])
+  assert.deepEqual(inactive, [[COVERAGE_CAPABILITY, { id: 'ptc-cordis', gitBashActive: false, inlinePatched: false }]])
 })
 
-test('host half: lazy Config with direct volatile fields', async () => {
+test('host half: empty Config declares no preset-owned setting', async () => {
   const mod = await import('../src/index.js')
   assert.equal(typeof mod.Config, 'function')
-  assert.equal(typeof mod.valueOf, 'function')
+  assert.equal(mod.valueOf, undefined)
   const hostSource = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
   // Lazy peer import: a static one makes an unresolvable schemastery kill the
   // whole row silently (Loader skips a failed plugin import non-fatally), and
   // for this plugin that means the preset is never registered at all.
   assert.match(hostSource, /await import\('@deepseek-ai\/schemastery'\)/)
   assert.doesNotMatch(hostSource, /^import Schema from '@deepseek-ai\/schemastery'/m)
-  assert.match(hostSource, /export const Config = Schema === null \? undefined : Schema\.object\(/)
-  // dsh >= 0.2.2 ships schemastery 3.19, so every field is volatile directly;
-  // a runtime probe for .volatile() is a pre-0.2.2 compatibility shim.
-  assert.match(hostSource, /pythonRuntime: Schema\.boolean\(\)\.default\(DEFAULT_PYTHON_RUNTIME\)\.volatile\(\)/)
-  assert.match(hostSource, /pythonBin: Schema\.string\(\)\.default\(""\)\.volatile\(\)/)
-  assert.doesNotMatch(hostSource, /typeof schema\.volatile/)
+  // v0.28.0: the upstream Python backend is gone, so the row owns no setting.
+  // An empty schema serves no namespace; the card must register from its slot
+  // and render the peer switch without its own form being ready.
+  assert.match(hostSource, /export const Config = Schema === null \? undefined : Schema\.object\(\{\}\)/)
+  assert.doesNotMatch(hostSource, /pythonRuntime|pythonBin|pythonBackend|PEER_PYTHON|CPython/)
+  assert.doesNotMatch(hostSource, /loader\/volatile-update/)
+  assert.doesNotMatch(hostSource, /volatile\(\)/)
   // one registration path only: agentPresets.register() exists on every host
   // in this generation, so there is no era branch to probe.
   assert.doesNotMatch(hostSource, /typeof ctx\.agentPresets\.register === 'function'/)
-  assert.match(hostSource, /await runDeclarativeEra\(ctx, config, await coveragePromise\)/)
-  // the python flip re-registers through the volatile event
-  assert.match(hostSource, /loader\/volatile-update/)
+  assert.match(hostSource, /await runDeclarativeEra\(ctx, await coveragePromise\)/)
 })
 
 test('client half: single settings acquisition through configForms', () => {
@@ -472,6 +455,14 @@ test('client half: single settings acquisition through configForms', () => {
   assert.doesNotMatch(clientSource, /ctx\.inject\(/)
   assert.match(clientSource, /var forms = ctx\.configForms;/)
   assert.match(clientSource, /forms\.get\(NS\)/)
+  // v0.28.0: the empty Config serves no namespace, so the card must render
+  // from the slot alone. It stays suppressed only when neither its own form
+  // nor the peer row is ready (nothing left to show).
+  assert.match(clientSource, /var peerReady = peerSnap\.status === "ready";/)
+  assert.match(clientSource, /if \(snap\.status !== "ready" && !peerReady\) return null;/)
+  // The Plugins page renders this seat with view:'page'; the wrapper must
+  // forward it or the card falls back to the collapsed list shape.
+  assert.match(clientSource, /view: props\.view/)
 })
 
 test('package meta: display assets and the renamed patch row', () => {
@@ -492,7 +483,7 @@ test('package meta: display assets and the renamed patch row', () => {
 })
 
 // ── declarative rows vs the shipped preset (the cell-by-cell lock) ──────────
-// The capture is the shipped 0.2.2-rc.1 preset patches (parsed with the
+// The capture is the shipped 0.2.3-alpha.1 preset patches (parsed with the
 // loader's own YAML dialect, `!!js` evaluated for a profile host) — see the
 // header of that file. It exists because the drift that matters is always
 // "our rows × the shipped rows", never our own diff: v0.13.1 reviewed the
@@ -500,9 +491,9 @@ test('package meta: display assets and the renamed patch row', () => {
 // `disabled: !!js platform !== 'win32'` pwsh row into a literal and dropped
 // the tool off Windows.
 //
-// v0.25.0 is single-generation: 0.2.2-rc.1 uses tool-executor-ptc +
+// v0.25.0 is single-generation: 0.2.3-alpha.1 uses tool-executor-ptc +
 // modelSelection + modelDiscovery and folds list-agents into the control row.
-const officialRows = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.2.json', import.meta.url), 'utf8'))
+const officialRows = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.3-alpha.2.json', import.meta.url), 'utf8'))
 
 /** Row ids whose captured `disabled` came from a platform condition (see the generator). */
 function platformConditionalsOf(capture) {
@@ -555,7 +546,7 @@ function canon(value) {
  * RETIRED in 0.2.1-alpha.2 (upstream 8ed0b530ed — the codex / claude-code
  * provider placeholders moved to on-demand official plugin bundles and the
  * always-disabled ralph row was dropped outright). Both are dead weight on
- * 0.2.2-rc.1 (the clause throws, the rows are gone), so this plugin omits
+ * 0.2.3-alpha.1 (the clause throws, the rows are gone), so this plugin omits
  * them and the comparison strip keeps older captures comparable.
  */
 const RETIRED_ROW_IDS = new Set(['tool-subagent-codex', 'tool-subagent-claude-code', 'tool-ralph'])
@@ -575,7 +566,7 @@ function stripForComparison(rows) {
 test('declarative rows mirror the shipped cordis preset cell by cell', async () => {
   const { pluginsFor } = await import('../src/composition.js')
   // hostExtras mirrors a profile host, and executorPlugin is present on
-  // 0.2.2-rc.1 — the shipped rows stay byte-aligned, none drifts.
+  // 0.2.3-alpha.1 — the shipped rows stay byte-aligned, none drifts.
   const capture = officialRows
   const hostExtras = { timeContext: true, toolSchedule: true, pluginMarket: true, office: true, profileContext: true }
   const union = new Set(['tool-executor-ptc', 'tool-office'])
@@ -591,7 +582,7 @@ test('declarative rows mirror the shipped cordis preset cell by cell', async () 
   ])
   const shipped = flat(stripForComparison(capture.cordis)).filter(([id]) => !union.has(id) && !sideFixed.has(id))
   const mine = flat(stripForComparison(ours)).filter(([id]) => !union.has(id) && !sideFixed.has(id))
-  assert.deepEqual(mine.map(([id]) => id), shipped.map(([id]) => id), 'row order must match the shipped 0.2.2-rc.2 preset')
+  assert.deepEqual(mine.map(([id]) => id), shipped.map(([id]) => id), 'row order must match the shipped 0.2.3-alpha.2 preset')
   for (const [id, expected] of shipped) {
     const actual = mine.find(([key]) => key === id)[1]
     // skill-filesystem resolves its skills dir per install layout; the shipped
@@ -606,10 +597,10 @@ test('declarative rows mirror the shipped cordis preset cell by cell', async () 
     // comparing the group itself. Config key order is a YAML artefact.
     if (id === 'delegation') {
       const stripWf = (r) => ({ ...r, config: Array.isArray(r.config) ? r.config.filter((x) => !sideFixed.has(`${id}/${x.id}`)) : r.config })
-      assert.deepEqual(stripWf(actual), stripWf(expected), `row ${id} drifted from the shipped rc.1 preset`)
+      assert.deepEqual(stripWf(actual), stripWf(expected), `row ${id} drifted from the shipped alpha.2 preset`)
       continue
     }
-    assert.deepEqual(actual, expected, `row ${id} drifted from the shipped rc.1 preset`)
+    assert.deepEqual(actual, expected, `row ${id} drifted from the shipped alpha.2 preset`)
   }
 })
 
@@ -625,7 +616,7 @@ test('declarative rows keep every shipped ptc row identical on the mirror side (
   // rows carry the official CORDIS shape (enabled) while the official ptc
   // preset disables them — those two are excluded here; the workflow rows
   // match the ptc shape (both permanently disabled).
-  const unionOnly = new Set(['persona', 'tool-cordis', 'skill-filesystem', 'present', 'tool-executor-ptc', 'tool-plugin-manager', 'tool-plugin-market'])
+  const unionOnly = new Set(['persona', 'tool-cordis', 'tool-skill', 'skill-filesystem', 'present', 'tool-executor-ptc', 'tool-plugin-manager', 'tool-plugin-market'])
   const flat = (rows, prefix = '') => rows.flatMap((r) => [
     [`${prefix}${r.id}`, canon(rowShape(r, `${prefix}${r.id}`, capture))],
     ...(Array.isArray(r.config) ? flat(r.config, `${prefix}${r.id}/`) : []),
@@ -633,7 +624,7 @@ test('declarative rows keep every shipped ptc row identical on the mirror side (
   const mine = new Map(flat(stripForComparison(ours)))
   for (const [id, expected] of flat(stripForComparison(capture.ptc))) {
     if (unionOnly.has(id)) continue
-    assert.deepEqual(mine.get(id), expected, `ptc row ${id} drifted from the shipped rc.1 preset`)
+    assert.deepEqual(mine.get(id), expected, `ptc row ${id} drifted from the shipped alpha.2 preset`)
   }
   // the ptc mirror keeps the union's extra capability rows out of the way
   assert.equal(mine.get('persona').config.prefix, flat(stripForComparison(capture.cordis)).find(([id]) => id === 'persona')[1].config.prefix)
@@ -650,21 +641,21 @@ test('declarative rows keep every shipped ptc row identical on the mirror side (
     'the three retired placeholder rows must stay out of the composition (official 8ed0b530ed)')
 })
 
-test('the fixture is a real capture of the shipped 0.2.2-rc.2 preset', () => {
-  assert.match(officialRows.runtime, /^0\.2\.2-rc\.2/)
+test('the fixture is a real capture of the shipped 0.2.3-alpha.2 preset', () => {
+  assert.match(officialRows.runtime, /^0\.2\.3-alpha\.2/)
   assert.ok(officialRows.cordis.length >= 20 && officialRows.ptc.length >= 20)
   const ids = officialRows.cordis.map(r => r.id)
   for (const id of ['persona', 'tool-bash', 'tool-pwsh', 'tool-cordis', 'skill-filesystem', 'present', 'tool-plugin-manager']) {
-    assert.ok(ids.includes(id), `shipped rc.1 cordis capture lost row ${id}`)
+    assert.ok(ids.includes(id), `shipped alpha.2 cordis capture lost row ${id}`)
   }
   assert.equal(typeof officialRows.cordis.find(r => r.id === 'tool-pwsh').disabled, 'boolean', 'the capture must carry EVALUATED conditions, not !!js objects')
   assert.equal(officialRows.cordis.find(r => r.id === 'tool-plugin-manager').disabled, false)
-  assert.equal(officialRows.ptc.find(r => r.id === 'tool-plugin-manager').disabled, true)
+  assert.equal(officialRows.ptc.find(r => r.id === 'tool-plugin-manager').disabled, false)
   assert.equal(ids.indexOf('time-context'), ids.indexOf('agent-instructions') + 1, 'time-context drifted from its official slot')
   assert.equal(ids.indexOf('tool-schedule'), ids.indexOf('tool-jobs') + 1, 'tool-schedule drifted from its official slot')
   assert.equal(ids.indexOf('tool-plugin-manager'), ids.indexOf('tool-plugin-market') - 1, 'plugin-market must follow the manager')
-  assert.ok(officialRows.ptc.some(r => r.id === 'tool-office'), 'rc.2 ptc ships tool-office')
-  assert.equal(officialRows.cordis.some(r => r.id === 'tool-office'), false, 'rc.2 cordis does not ship tool-office')
+  assert.ok(officialRows.ptc.some(r => r.id === 'tool-office'), 'alpha.2 ptc ships tool-office')
+  assert.equal(officialRows.cordis.some(r => r.id === 'tool-office'), false, 'alpha.2 cordis does not ship tool-office')
   assert.deepEqual(officialRows.cordis.find(r => r.id === 'delegation').config.find(r => r.id === 'tool-subagent-control').config, { interrupt: false })
   const delegation = officialRows.cordis.find(r => r.id === 'delegation').config
   const subagent = delegation.find(r => r.id === 'tool-subagent')
@@ -672,12 +663,12 @@ test('the fixture is a real capture of the shipped 0.2.2-rc.2 preset', () => {
   assert.equal(subagent.config.modelDiscovery, true)
   assert.equal(subagent.config.toolFilter, undefined)
   assert.equal(delegation.some(r => r.id === 'tool-subagent-list-agents'), false)
-  assert.ok(officialRows.ptc.some(r => r.id === 'tool-executor-ptc'), 'the rc.1 ptc preset mounts the explicit executor row')
-  assert.deepEqual(officialRows.cordis.find(r => r.id === 'tool-fs').config, { applyPatch: false }, 'rc.1 ships apply_patch off beside edit')
-  assert.deepEqual(officialRows.ptc.find(r => r.id === 'tool-fs').config, { applyPatch: false }, 'rc.1 ships apply_patch off beside edit')
+  assert.ok(officialRows.ptc.some(r => r.id === 'tool-executor-ptc'), 'the alpha.2 ptc preset mounts the explicit executor row')
+  assert.deepEqual(officialRows.cordis.find(r => r.id === 'tool-fs').config, { applyPatch: false }, 'alpha.2 ships apply_patch off beside edit')
+  assert.deepEqual(officialRows.ptc.find(r => r.id === 'tool-fs').config, { applyPatch: false }, 'alpha.2 ships apply_patch off beside edit')
 })
 
-test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileContext', async () => {
+test('v0.25.0: probe rows and manager/market follow profileContext', async () => {
   const { pluginsFor } = await import('../src/composition.js')
   const row = (rows, id) => rows.find((r) => r.id === id)
   const ids = (rows) => rows.map((r) => r.id)
@@ -686,7 +677,7 @@ test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileC
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills' })
     assert.ok(!ids(rows).includes('time-context') && !ids(rows).includes('tool-schedule') && !ids(rows).includes('tool-plugin-market'))
     assert.equal(row(rows, 'tool-plugin-manager').disabled, true)
-    assert.ok(row(rows, 'tool-executor-ptc'), 'rc.1 always mounts the explicit executor row')
+    assert.ok(row(rows, 'tool-executor-ptc'), 'alpha.2 always mounts the explicit executor row')
     assert.equal(row(rows, 'tool-presentation'), undefined)
     const delegation = row(rows, 'delegation').config
     const subagent = row(delegation, 'tool-subagent')
@@ -812,379 +803,17 @@ test('v0.20.1: the era wiring forwards the peer pwsh verdict to the composition'
   // the full capability is read ONCE; the boolean extras derive from it
   assert.match(src, /const peerGitBash = await detectGitBashCapability\(ctx\)/)
   assert.match(src, /const peerPwshTool = peerGitBash\?\.pwshToolEnabled === true/)
-  // every registerPreset/pluginsFor call forwards it (inner row-build + initial + volatile + fallback)
-  assert.equal((src.match(/opsPresent, peerPwshTool \}\)/g) ?? []).length, 4)
+  // both registerPreset calls (composition build + registration) forward it
+  assert.equal((src.match(/opsPresent, peerPwshTool \}\)/g) ?? []).length, 2)
   // ...and pluginsFor takes it through to the row condition
   const composition = readFileSync(new URL('../src/composition.js', import.meta.url), 'utf8')
   assert.match(composition, /gitBashActive && !opsPresent && !peerPwshTool \? true : !win/)
 })
 
-// ── v0.15.0: experimental Python PTC runtime switch ─────────────────────────
-//
-// The switch cannot ride the preset composition: preset rows mount into their
-// own EntryTree and a root-service provider there is rejected
-// (agent-preset-registry/src/mount.ts:267), while the run_code presentation row
-// reads `ctx.ptcRuntime` from the ROOT realm. It is therefore a bundle-patch
-// swap guarded by a boot-time snapshot, and these tests pin the parts that
-// could silently take a profile's PTC runtime away.
-
-const pythonProbe = await import('../src/python-probe.js')
-const runtimeModule = await import('../src/runtime.js')
-const { pluginsFor } = await import('../src/composition.js')
-const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-const patchText = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
-const runtimeSource = readFileSync(new URL('../src/runtime.js', import.meta.url), 'utf8')
-
-test('pythonRuntimeOf accepts a Volatile ref and only explicit true is ON', () => {
-  const { pythonRuntimeOf, DEFAULT_PYTHON_RUNTIME } = _internal
-  assert.equal(DEFAULT_PYTHON_RUNTIME, false)
-  assert.equal(pythonRuntimeOf(undefined), false)
-  assert.equal(pythonRuntimeOf(false), false)
-  assert.equal(pythonRuntimeOf(true), true)
-  // dsh >= 0.2.2 delivers the row Config field as a Volatile ref; valueOf
-  // unwraps it, and an ambiguous object is never treated as ON.
-  assert.equal(pythonRuntimeOf({ get: () => true }), true)
-  assert.equal(pythonRuntimeOf({ get: () => false }), false)
-  assert.equal(pythonRuntimeOf({ pythonRuntime: true }), false)
-  assert.equal(pythonRuntimeOf('yes'), false)
-})
-
-test('pythonCandidates follow the contracted interpreter priority order', () => {
-  const candidates = pythonProbe.pythonCandidates({
-    explicit: '/explicit/python3',
-    platform: 'linux',
-    env: { DSH_PYTHON: '/env/python3', DSH_HOME: '/home/u/.dsh' },
-  })
-  // explicit -> DSH_PYTHON -> the dsh runtime's own interpreter -> homebrew /
-  // /usr/local -> versioned PATH names -> bare python3 -> the 3.9 system build
-  assert.deepEqual(candidates.slice(0, 5), [
-    '/explicit/python3',
-    '/env/python3',
-    '/home/u/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3',
-    '/opt/homebrew/bin/python3',
-    '/usr/local/bin/python3',
-  ])
-  assert.deepEqual(candidates.slice(5, 10), ['python3.14', 'python3.13', 'python3.12', 'python3.11', 'python3.10'])
-  assert.equal(candidates[10], 'python3')
-  assert.equal(candidates[candidates.length - 1], '/usr/bin/python3')
-  assert.equal(new Set(candidates).size, candidates.length, 'candidates must be de-duplicated')
-  // win32 keeps the POSIX absolute paths out of the list
-  const win = pythonProbe.pythonCandidates({ platform: 'win32', env: {} })
-  assert.ok(!win.some(candidate => candidate.startsWith('/')))
-})
-
-test('probeInterpreter accepts CPython >= 3.10 only', () => {
-  const report = (stdout, status = 0, stderr = '') => ({ run: () => ({ status, stdout, stderr }) })
-  assert.equal(pythonProbe.probeInterpreter('/x', report('cpython 3.12.14\n')).ok, true)
-  assert.equal(pythonProbe.probeInterpreter('/x', report('cpython 3.10.0\n')).ok, true)
-  const old = pythonProbe.probeInterpreter('/x', report('cpython 3.9.6\n'))
-  assert.equal(old.ok, false)
-  assert.match(old.detail, /3\.9\.6/)
-  assert.equal(pythonProbe.probeInterpreter('/x', report('pypy 3.10.0\n')).ok, false)
-  assert.equal(pythonProbe.probeInterpreter('/x', report('', 127, 'not found')).ok, false)
-  assert.equal(pythonProbe.probeInterpreter('/x', { run: () => ({ error: new Error('ENOENT') }) }).ok, false)
-})
-
-test('discoverPython skips unusable candidates and reports every attempt', () => {
-  const tried = []
-  const found = pythonProbe.discoverPython({
-    platform: 'linux',
-    env: {},
-    home: '/h',
-    probe: (bin) => {
-      tried.push(bin)
-      return bin === 'python3.12'
-        ? { ok: true, bin, version: [3, 12, 1], detail: 'CPython 3.12.1' }
-        : { ok: false, bin, detail: 'not usable' }
-    },
-  })
-  assert.equal(found.ok, true)
-  assert.equal(found.bin, 'python3.12')
-  assert.deepEqual(tried.slice(0, 3), [
-    '/h/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3',
-    '/opt/homebrew/bin/python3',
-    '/usr/local/bin/python3',
-  ])
-  const none = pythonProbe.discoverPython({ platform: 'linux', env: {}, home: '/h', probe: (bin) => ({ ok: false, bin, detail: 'no' }) })
-  assert.equal(none.ok, false)
-  assert.equal(none.attempts.length, none.candidates.length)
-})
-
-test('runtime snapshot round-trips and absence means OFF', () => {
-  const dir = tmp()
-  const file = join(dir, 'ptc-cordis-runtime.json')
-  assert.deepEqual(_internal.readRuntimeSnapshot(file), { pythonRuntime: false, ready: false, reason: 'snapshot absent' })
-  assert.equal(_internal.writeRuntimeSnapshot(file, { pythonRuntime: true, ready: true, reason: 'preflight passed', pythonBin: '/opt/homebrew/bin/python3', version: '3.12.14' }), true)
-  const read = _internal.readRuntimeSnapshot(file)
-  assert.equal(read.pythonRuntime, true)
-  assert.equal(read.ready, true)
-  assert.equal(read.pythonBin, '/opt/homebrew/bin/python3')
-  assert.equal(read.version, '3.12.14')
-  rmSync(dir, { recursive: true, force: true })
-})
-
-test('syncRuntimeSnapshot never enables an unusable backend', async () => {
-  const dir = tmp()
-  const ctx = { get: (name) => (name === 'dshHomePath' ? (rel) => join(dir, rel) : undefined) }
-  const file = join(dir, 'ptc-cordis-runtime.json')
-
-  const off = await _internal.syncRuntimeSnapshot(ctx, { config: {}, pythonRuntimeOn: false })
-  assert.equal(off.applied, false)
-  assert.equal(_internal.readRuntimeSnapshot(file).ready, false)
-
-  const refused = await _internal.syncRuntimeSnapshot(ctx, {
-    config: {},
-    pythonRuntimeOn: true,
-    probe: async () => ({ ok: false, problems: ['no CPython >= 3.10 interpreter found (tried python3: too old)'] }),
-  })
-  assert.equal(refused.applied, false)
-  const refusedSnapshot = _internal.readRuntimeSnapshot(file)
-  assert.equal(refusedSnapshot.pythonRuntime, false, 'a refused ON must leave the Node row in charge')
-  assert.equal(refusedSnapshot.ready, false)
-  assert.match(refusedSnapshot.reason, /no CPython/)
-
-  const applied = await _internal.syncRuntimeSnapshot(ctx, {
-    config: {},
-    pythonRuntimeOn: true,
-    probe: async () => ({ ok: true, problems: [], interpreter: { bin: '/opt/homebrew/bin/python3', version: [3, 12, 14] } }),
-  })
-  // a freshly written snapshot is NOT in effect in this boot (the boot guard
-  // ignores it): the backend switches on the next start
-  assert.equal(applied.applied, false)
-  assert.match(applied.reason, /next start/)
-  const snapshot = _internal.readRuntimeSnapshot(file)
-  assert.equal(snapshot.pythonRuntime, true)
-  assert.equal(snapshot.ready, true)
-  assert.equal(snapshot.pythonBin, '/opt/homebrew/bin/python3', 'the proven interpreter is frozen into the snapshot')
-  assert.equal(snapshot.version, '3.12.14')
-  // second pass over the same snapshot: already current -> in effect NOW
-  const again = await _internal.syncRuntimeSnapshot(ctx, {
-    config: {},
-    pythonRuntimeOn: true,
-    probe: async () => ({ ok: true, problems: [], interpreter: { bin: '/opt/homebrew/bin/python3', version: [3, 12, 14] } }),
-  })
-  assert.equal(again.applied, true)
-  assert.match(again.reason, /already current/)
-
-  // flipping back OFF clears the ON flags so the next boot restores the Node row
-  await _internal.syncRuntimeSnapshot(ctx, { config: {}, pythonRuntimeOn: false })
-  const cleared = _internal.readRuntimeSnapshot(file)
-  assert.equal(cleared.pythonRuntime, false)
-  assert.equal(cleared.ready, false)
-  rmSync(dir, { recursive: true, force: true })
-})
-
-test('probePythonRuntime collects every blocker and refuses win32', async () => {
-  const windows = await _internal.probePythonRuntime({
-    platform: 'win32',
-    resolve: async () => ({ ok: true }),
-    discover: () => ({ ok: true, attempts: [] }),
-  })
-  assert.equal(windows.ok, false)
-  assert.match(windows.problems.join(' '), /POSIX-only/)
-
-  const broken = await _internal.probePythonRuntime({
-    platform: 'linux',
-    resolve: async () => ({ ok: false, failures: ['package tree: MODULE_NOT_FOUND'] }),
-    discover: () => ({ ok: false, attempts: [{ bin: 'python3', detail: 'not runnable: ENOENT' }] }),
-  })
-  assert.equal(broken.ok, false)
-  assert.equal(broken.problems.length, 2, 'every blocker is reported, not just the first')
-  assert.match(broken.problems.join(' '), /MODULE_NOT_FOUND/)
-  assert.match(broken.problems.join(' '), /CPython >= 3\.10/)
-})
-
-test('bundle patch guards the runtime swap with the whole conjunction', () => {
-  // one anchor for the ON conjunction, shared by every guarded row: a
-  // divergence between them is the failure mode this pins
-  assert.match(patchText, /- id: ptc-runtime\n  disabled: &pythonRuntimeOn !!js/)
-  assert.match(patchText, /- id: workflow-ptc\n  disabled: \*pythonRuntimeOn/)
-  assert.match(patchText, /- id: tool-workflow\n  disabled: \*pythonRuntimeOn/)
-  assert.match(patchText, /- id: ptc-cordis-runtime\n      name: 'dsh-ptc-cordis-preset\/runtime'\n      disabled: &pythonRuntimeOff !!js/)
-  for (const guard of [
-    /process\.platform === 'win32'/,
-    /ptc-cordis-runtime\.json/,
-    /v\.pythonRuntime === true && v\.ready === true/,
-    /fs\.existsSync\(v\.pythonBin\)/,
-    /createRequire\(.*\)\.resolve\('@deepseek-ai\/dsh-experimental-ptc-runtime-python'\)/,
-  ]) assert.match(patchText, guard)
-  // the OFF side of the inserted row is the exact negation: no path enables it
-  // without the conjunction holding
-  const onBody = /&pythonRuntimeOn !!js "([^"]+)"/.exec(patchText)
-  const offBody = /&pythonRuntimeOff !!js "([^"]+)"/.exec(patchText)
-  assert.ok(onBody && offBody)
-  assert.match(onBody[1], /return true \} catch \{ return false \}/)
-  assert.match(offBody[1], /return false \} catch \{ return true \}/)
-})
-
-test('runtime row is a package self-specifier with a Node fail-safe', () => {
-  assert.equal(runtimeModule.name, 'dsh-ptc-cordis-preset/runtime')
-  assert.deepEqual(runtimeModule.inject, [])
-  // no static peer import: a failed import is a non-fatal skip, which in this
-  // row would remove ctx.ptcRuntime from a profile whose Node row the patch
-  // already disabled
-  assert.doesNotMatch(runtimeSource, /^import [^\n]*@deepseek-ai\//m)
-  assert.match(runtimeSource, /fallbackToNode/)
-  assert.match(runtimeSource, /NODE_RUNTIME_PACKAGE/)
-  assert.match(runtimeSource, /discoverPython/)
-  const AnonymousPlugin = class {}
-  assert.equal(runtimeModule._internal.providerOf({ default: AnonymousPlugin }), AnonymousPlugin)
-  assert.equal(runtimeModule._internal.providerOf({ default: 42 }), undefined)
-})
-
-test('the experimental backend tracks the host era via an open range', () => {
-  // v0.15.0 pinned 0.1.7-rc.2 exactly, because `@next` resolved to the stale
-  // rc.1 on npmmirror and was refused by the compatibility gate (lead's
-  // measurement). v0.21.1 reopened the range to `*`: the official backend is
-  // republished for every dsh prerelease with its peer family pinned to its
-  // own era, so ANY fixed range lands one host-upgrade away from a peer
-  // mismatch (dsh 0.2.1-rc.2 vs 0.1.7-rc.2, the web profile's market risk).
-  // `*` is the only range that crosses prerelease lines under npm semver
-  // (>=0.1.7-rc.2 / ^0.1.7-rc.2 cannot match 0.2.1-rc.2: a prerelease only
-  // compares against comparators of its own [major,minor,patch] tuple).
-  // Dist-tags are not involved, so the npmmirror @next lag that forced the
-  // exact pin does not apply; minimumReleaseAge plus an active PUT /sync
-  // covers the remaining lag window, and an optionalDependency that resolves
-  // stale is a declarative warning the market diagnosis surfaces — never a
-  // broken host chain.
-  assert.equal(packageJson.optionalDependencies['@deepseek-ai/dsh-experimental-ptc-runtime-python'], '*')
-  assert.equal(packageJson.dependencies?.['@deepseek-ai/dsh-experimental-ptc-runtime-python'], undefined)
-  assert.equal(packageJson.exports['./runtime'], './src/runtime.js')
-  assert.ok(packageJson.files.includes('src'))
-})
-
-test('the new switch is exported for the smoke surface', () => {
-  for (const key of ['pythonRuntimeOf', 'runtimeSnapshotPath', 'readRuntimeSnapshot', 'writeRuntimeSnapshot', 'probePythonRuntime', 'syncRuntimeSnapshot']) {
-    assert.equal(typeof _internal[key], 'function', `_internal.${key} must be exported`)
-  }
-  assert.equal(_internal.PYTHON_RUNTIME_PACKAGE, '@deepseek-ai/dsh-experimental-ptc-runtime-python')
-  assert.equal(_internal.RUNTIME_SNAPSHOT_FILE, 'ptc-cordis-runtime.json')
-})
-
-// ── v0.15.1: fixes from the independent rc.2 verification ───────────────────
-
-test('v0.15.1: the boot guard ignores a snapshot written during THIS boot', () => {
-  // `disabled` is re-evaluated on every access (vendor/loader/src/config/
-  // entry.ts:74) while the host half writes the snapshot during boot, so one
-  // cold start used to keep the Node row AND enable the Python row.
-  assert.match(patchText, /Date\.parse\(v\.updatedAt \?\? 0\) >= Date\.now\(\) - process\.uptime\(\) \* 1000/)
-  assert.equal((patchText.match(/process\.uptime\(\)/g) || []).length, 2, 'both the ON and the OFF expression carry the guard')
-})
-
-test('v0.15.1: pythonBin is a first-class row Config field', () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(host, /pythonBin: Schema\.string\(\)\.default\(""\)\.volatile\(\)/)
-})
-
-test('v0.15.1: preflight resolves the package from the profile base the guard uses', () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(host, /createRequire\(`\$\{profileDir\}\/`\)\.resolve\(PYTHON_RUNTIME_PACKAGE\)/)
-})
-
-test('v0.15.1: an unchanged snapshot is never rewritten (no mid-boot guard flip)', () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(host, /if \(current\.pythonRuntime && current\.ready && current\.pythonBin === next\.pythonBin\)/)
-  assert.match(host, /snapshot already current/)
-})
-
-test('v0.15.1: capability reports the EFFECTIVE backend additively', () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(host, /pythonBackend: 'node' \}/)
-  assert.match(host, /coverage\.pythonBackend = pythonEffective \? 'python' : 'node'/)
-  // intent stays user-owned; the effective side rides pythonBackend
-  assert.match(host, /coverage\.pythonRuntime = pythonRuntimeOn/)
-  assert.match(host, /coverage\.pythonIssue = /)
-})
-
-// ── v0.15.2: an explicit pythonBin fails loud, never falls back ──────────────
-
-test('v0.15.2: an unusable explicit pythonBin short-circuits the candidate chain', () => {
-  const tried = []
-  const result = pythonProbe.discoverPython({
-    explicit: '/usr/bin/python3',
-    platform: 'linux',
-    env: {},
-    home: '/h',
-    probe: (bin) => { tried.push(bin); return { ok: false, bin, detail: 'CPython 3.9.6 is older than the required 3.10' } },
-  })
-  assert.equal(result.ok, false)
-  assert.equal(result.explicit, true)
-  assert.deepEqual(tried, ['/usr/bin/python3'], 'nothing else is tried once an explicit choice fails')
-  assert.match(result.detail, /3\.9\.6/)
-  const missing = pythonProbe.discoverPython({ explicit: '/nope/python3', platform: 'linux', env: {}, home: '/h', probe: (bin) => ({ ok: false, bin, detail: 'not runnable: ENOENT' }) })
-  assert.equal(missing.ok, false)
-  assert.match(missing.detail, /ENOENT/)
-})
-
-test('v0.15.2: a working explicit choice is used verbatim; empty still discovers', () => {
-  const chosen = pythonProbe.discoverPython({ explicit: '/opt/homebrew/bin/python3', platform: 'linux', env: {}, home: '/h', probe: (bin) => ({ ok: true, bin, version: [3, 14, 7], detail: 'CPython 3.14.7' }) })
-  assert.equal(chosen.ok, true)
-  assert.equal(chosen.bin, '/opt/homebrew/bin/python3')
-  const empty = pythonProbe.discoverPython({ explicit: '', platform: 'linux', env: {}, home: '/h', probe: (bin) => (bin === 'python3.12' ? { ok: true, bin, version: [3, 12, 1], detail: 'cp' } : { ok: false, bin, detail: 'no' }) })
-  assert.equal(empty.ok, true)
-  assert.equal(empty.bin, 'python3.12', 'an empty override keeps the discovery chain')
-})
-
-test('v0.15.2: the preflight refuses an unusable explicit interpreter and names it', async () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  const probe = await _internal.probePythonRuntime({
-    config: { pythonBin: '/usr/bin/python3' },
-    platform: 'linux',
-    resolve: async () => ({ ok: true }),
-    discover: pythonProbe.discoverPython,
-  })
-  assert.equal(probe.ok, false)
-  assert.match(probe.problems.join(' '), /usr\/bin\/python3/)
-  assert.match(probe.problems.join(' '), /CPython >= 3\.10/)
-})
-
-test('v0.15.2: a Volatile-wrapped pythonBin is unwrapped (v0.15.1 regression)', () => {
-  const host = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(host, /const interpreter = \(discover \?\? discoverPython\)\(\{ explicit: valueOf\(config\?\.pythonBin\) \}\)/)
-  const runtime = readFileSync(new URL('../src/runtime.js', import.meta.url), 'utf8')
-  assert.match(runtime, /discoverPython\(\{ explicit: frozen \?\? configured \}\)/)
-  // and the unwrapping helper really unwraps
-  const wrapper = { get: () => '/opt/homebrew/bin/python3' }
-  assert.equal(_internal.valueOf(wrapper), '/opt/homebrew/bin/python3')
-  assert.equal(_internal.valueOf('/usr/bin/python3'), '/usr/bin/python3')
-})
-
-test('v0.15.3: the single registration path passes the row Config straight through', () => {
-  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  // The pre-0.2.2 branch needed a derived runtimeConfig object before every
-  // use; that branch is gone, and the row Config itself reaches the preflight,
-  // which unwraps the Volatile field.
-  assert.doesNotMatch(src, /const runtimeConfig =/)
-  assert.doesNotMatch(src, /config: runtimeConfig/)
-  assert.match(src, /await syncRuntimeSnapshot\(ctx, \{ config, pythonRuntimeOn \}\)/)
-})
-
-test('v0.15.3: the preflight unwraps a Volatile pythonBin', () => {
-  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  assert.match(src, /explicit: valueOf\(config\?\.pythonBin\)/)
-})
-
-test('v0.16.0: the python flip retires the live preset BEFORE remounting (duplicate-id guard)', () => {
-  // The registry throws on a duplicate id (agent-preset-registry), so mounting
-  // the new composition while the old one is still live fails every flip with
-  // "Duplicate agent preset: ptc-cordis" and silently keeps the old rows
-  // (真机 0.1.7-rc.2, 2026-09-28). The flip must `await previous()` — then
-  // remount, with a rollback re-registering the previous composition on error.
-  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8')
-  const retire = src.indexOf('await previous()')
-  const remount = src.lastIndexOf('unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })')
-  assert.ok(retire > 0, 'the flip handler still retires the live registration')
-  assert.ok(remount > retire, 'flip must retire before remounting, or every flip dies with a duplicate id')
-  // rollback: a failed remount must restore the previous composition
-  assert.equal(src.split('unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool })').length - 1, 3)
-  assert.doesNotMatch(src, /pythonRuntimeOn: (nextPythonEffective|prev\.pythonEffective)/)
-})
-
-test('v0.15.3: apply() actually reaches the declarative registration (boot path)', async () => {
-  // The v0.15.2 regression (ReferenceError inside apply) passed 83 green smoke
-  // tests because NONE of them executed apply(): they are helper-level. This one
-  // runs the real boot path against a mock context, so a missing binding, a
-  // throwing registration, or a snapshot that is never written turns it red.
+test('v0.28.0: apply() reaches declarative registration without a Python snapshot', async () => {
+  // Boot-path coverage: helper-level tests never execute apply(), so a missing
+  // binding or a throwing registration used to stay green. v0.28.0 also pins
+  // that no Python snapshot file is written any more.
   const dir = tmp()
   const previousHome = process.env.DSH_HOME
   process.env.DSH_HOME = dir
@@ -1194,29 +823,27 @@ test('v0.15.3: apply() actually reaches the declarative registration (boot path)
     let registered
     const ctx = {
       logger: () => ({ debug() {}, info() {}, warn() {} }),
-      get: (name) => (name === 'dshHomePath' ? (rel) => join(dir, rel) : undefined),
+      get: () => undefined,
       inject: (names, fn) => { try { fn(ctx) } catch { /* optional services */ } },
       effect: () => () => {},
       on: () => {},
       provide: (name, value) => { provided.push([name, value]); return () => {} },
       agentPresets: { register: async (definition) => { registered = definition; return async () => {} }, list: async () => [], roots: [] },
     }
-    const config = { pythonRuntime: { get: () => true }, pythonBin: { get: () => '' } }
-    await mod.apply(ctx, config)
+    await mod.apply(ctx)
     assert.ok(registered, 'apply() must register the preset — a ReferenceError here means the plugin never mounts')
     assert.ok(registered.plugins.length > 20, 'the registered composition is the real row set')
     const capability = provided.find(([name]) => name === 'ptcCordisPreset')
     assert.ok(capability, 'the peer capability is published')
-    assert.equal(typeof capability[1].pythonBackend, 'string')
-    assert.equal(capability[1].pythonRuntime, true, 'intent is preserved')
-    assert.ok(existsSync(join(dir, 'ptc-cordis-runtime.json')), 'an ON config writes the boot snapshot (ok or refused)')
+    assert.equal('pythonRuntime' in capability[1], false)
+    assert.equal('pythonBackend' in capability[1], false)
+    assert.equal(existsSync(join(dir, 'ptc-cordis-runtime.json')), false, 'no Python boot snapshot is written')
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
     rmSync(dir, { recursive: true, force: true })
   }
 })
-
 
 test('v0.21.3: the preset never denies dsh-ops background/file tools (user decision 2026-10-19)', async () => {
   // dsh-ops background jobs (ops_run_background / ops_job_*) and file tools are
