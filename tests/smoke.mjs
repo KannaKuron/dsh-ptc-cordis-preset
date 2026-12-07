@@ -144,7 +144,7 @@ test('client half is a ModuleLoader bundle with baseline requires only', () => {
     )
   }
   assert.ok(requires.includes('react') && requires.includes('@deepseek-ai/dsh-client-ui-primitives'))
-  // dsh >= 0.2.3-alpha.3 has one settings face: configForms. It is hard-injected,
+  // dsh >= 0.2.3-alpha.4 has one settings face: configForms. It is hard-injected,
   // like the official client plugins, so the card never depends on a
   // timing probe.
   assert.match(src, /exports\.inject = \["locale", "slots", "configForms"\]/)
@@ -220,7 +220,7 @@ test('manifest and package versions stay in sync', () => {
   assert.equal(pkg.exports['./client'], './src/client.js')
   assert.ok(pkg.files.includes('src'))
   // The client half's prefetch edges, exactly — locale + primitives + slots +
-  // settings. ui-primitives is a dynamic client package on 0.2.3-alpha.3
+  // settings. ui-primitives is a dynamic client package on 0.2.3-alpha.4
   // (immediately: true), so the top-level require needs its own edge: the
   // loader must have the row before this bundle evaluates.
   assert.deepEqual(pkg.dsh.client.inject, [
@@ -233,17 +233,17 @@ test('manifest and package versions stay in sync', () => {
 })
 
 test('package manifest declares the dsh peer the compatibility gate reads', () => {
-  // dsh 0.2.3-alpha.3 enforces exactly one thing at install and boot
+  // dsh 0.2.3-alpha.4 enforces exactly one thing at install and boot
   // (packages/boot/app-boot/src/plugin-compatibility.ts): every
   // peerDependencies entry named `@deepseek-ai/dsh` or `@deepseek-ai/dsh-*`,
   // compared with prereleases participating. A manifest with no such peer is
   // never validated at all, which is how this plugin used to be invisible to
-  // the gate. The range mirrors engines.dsh and stays open-ended: 0.2.3-alpha.3
+  // the gate. The range mirrors engines.dsh and stays open-ended: 0.2.3-alpha.4
   // is the single-generation floor (v0.29.0), and an upper bound would only
   // disable the plugin on the next dsh line before any real break was observed.
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.3-alpha.3')
-  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.3')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.3-alpha.4')
+  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.4')
   assert.equal(pkg.engines.node, '>=24.9.0')
   // OPTIONAL keeps the gate intact while removing the install hazard: the gate
   // reads peerDependencies only, but a package manager with autoInstallPeers
@@ -259,7 +259,7 @@ test('client registers the Plugins-page settings seat (single seat)', () => {
   assert.match(text, /key: "dsh-ptc-cordis-preset"/, 'the Plugins-page seat is keyed by the PACKAGE name')
 })
 
-// ── dsh 0.2.3-alpha.3 declarative era ───────────────────────────────────────────
+// ── dsh 0.2.3-alpha.4 declarative era ───────────────────────────────────────────
 
 test('composition module: rows stay on the creation side and split by gitbash capability', async () => {
   const { pluginsFor, PRESET_META } = await import('../src/composition.js')
@@ -267,7 +267,7 @@ test('composition module: rows stay on the creation side and split by gitbash ca
   assert.equal(PRESET_META.name, 'PTC 创造模式')
   const row = (rows, id) => rows.find((r) => r.id === id)
   {
-    // dsh >= 0.2.3-alpha.3 is the only generation: the explicit registry row, no
+    // dsh >= 0.2.3-alpha.4 is the only generation: the explicit registry row, no
     // presentation fallback, and manager/market driven by the live profile.
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills' })
     assert.deepEqual(row(rows, 'tool-registry-ptc'), { id: 'tool-registry-ptc', name: '@deepseek-ai/dsh-tool-registry-ptc' })
@@ -482,7 +482,7 @@ test('package meta: display assets and the renamed patch row', () => {
 })
 
 // ── declarative rows vs the shipped preset (the cell-by-cell lock) ──────────
-// The capture is the shipped 0.2.3-alpha.3 preset patches (parsed with the
+// The capture is the shipped 0.2.3-alpha.4 preset patches (parsed with the
 // loader's own YAML dialect, `!!js` evaluated for a profile host) — see the
 // header of that file. It exists because the drift that matters is always
 // "our rows × the shipped rows", never our own diff: v0.13.1 reviewed the
@@ -490,9 +490,9 @@ test('package meta: display assets and the renamed patch row', () => {
 // `disabled: !!js platform !== 'win32'` pwsh row into a literal and dropped
 // the tool off Windows.
 //
-// v0.29.0 is single-generation: 0.2.3-alpha.3 uses tool-registry-ptc +
+// v0.29.0+ is single-generation: 0.2.3-alpha.4 uses tool-registry-ptc +
 // modelSelection + modelDiscovery and folds list-agents into the control row.
-const officialRows = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.3-alpha.3.json', import.meta.url), 'utf8'))
+const officialRows = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.3-alpha.4.json', import.meta.url), 'utf8'))
 
 /** Row ids whose captured `disabled` came from a platform condition (see the generator). */
 function platformConditionalsOf(capture) {
@@ -545,7 +545,7 @@ function canon(value) {
  * RETIRED in 0.2.1-alpha.2 (upstream 8ed0b530ed — the codex / claude-code
  * provider placeholders moved to on-demand official plugin bundles and the
  * always-disabled ralph row was dropped outright). Both are dead weight on
- * 0.2.3-alpha.3 (the clause throws, the rows are gone), so this plugin omits
+ * 0.2.3-alpha.4 (the clause throws, the rows are gone), so this plugin omits
  * them and the comparison strip keeps older captures comparable.
  */
 const RETIRED_ROW_IDS = new Set(['tool-subagent-codex', 'tool-subagent-claude-code', 'tool-ralph'])
@@ -581,7 +581,7 @@ test('declarative rows mirror the shipped cordis preset cell by cell', async () 
   ])
   const shipped = flat(stripForComparison(capture.cordis)).filter(([id]) => !union.has(id) && !sideFixed.has(id))
   const mine = flat(stripForComparison(ours)).filter(([id]) => !union.has(id) && !sideFixed.has(id))
-  assert.deepEqual(mine.map(([id]) => id), shipped.map(([id]) => id), 'row order must match the shipped 0.2.3-alpha.3 preset')
+  assert.deepEqual(mine.map(([id]) => id), shipped.map(([id]) => id), 'row order must match the shipped 0.2.3-alpha.4 preset')
   for (const [id, expected] of shipped) {
     const actual = mine.find(([key]) => key === id)[1]
     // skill-filesystem resolves its skills dir per install layout; the shipped
@@ -596,10 +596,10 @@ test('declarative rows mirror the shipped cordis preset cell by cell', async () 
     // comparing the group itself. Config key order is a YAML artefact.
     if (id === 'delegation') {
       const stripWf = (r) => ({ ...r, config: Array.isArray(r.config) ? r.config.filter((x) => !sideFixed.has(`${id}/${x.id}`)) : r.config })
-      assert.deepEqual(stripWf(actual), stripWf(expected), `row ${id} drifted from the shipped alpha.3 preset`)
+      assert.deepEqual(stripWf(actual), stripWf(expected), `row ${id} drifted from the shipped alpha.4 preset`)
       continue
     }
-    assert.deepEqual(actual, expected, `row ${id} drifted from the shipped alpha.3 preset`)
+    assert.deepEqual(actual, expected, `row ${id} drifted from the shipped alpha.4 preset`)
   }
 })
 
@@ -623,7 +623,7 @@ test('declarative rows keep every shipped ptc row identical on the mirror side (
   const mine = new Map(flat(stripForComparison(ours)))
   for (const [id, expected] of flat(stripForComparison(capture.ptc))) {
     if (unionOnly.has(id)) continue
-    assert.deepEqual(mine.get(id), expected, `ptc row ${id} drifted from the shipped alpha.3 preset`)
+    assert.deepEqual(mine.get(id), expected, `ptc row ${id} drifted from the shipped alpha.4 preset`)
   }
   // the ptc mirror keeps the union's extra capability rows out of the way
   assert.equal(mine.get('persona').config.prefix, flat(stripForComparison(capture.cordis)).find(([id]) => id === 'persona')[1].config.prefix)
@@ -640,12 +640,12 @@ test('declarative rows keep every shipped ptc row identical on the mirror side (
     'the three retired placeholder rows must stay out of the composition (official 8ed0b530ed)')
 })
 
-test('the fixture is a real capture of the shipped 0.2.3-alpha.3 preset', () => {
-  assert.match(officialRows.runtime, /^0\.2\.3-alpha\.3/)
+test('the fixture is a real capture of the shipped 0.2.3-alpha.4 preset', () => {
+  assert.match(officialRows.runtime, /^0\.2\.3-alpha\.4/)
   assert.ok(officialRows.cordis.length >= 20 && officialRows.ptc.length >= 20)
   const ids = officialRows.cordis.map(r => r.id)
   for (const id of ['persona', 'tool-bash', 'tool-pwsh', 'tool-cordis', 'skill-filesystem', 'present', 'tool-plugin-manager']) {
-    assert.ok(ids.includes(id), `shipped alpha.3 cordis capture lost row ${id}`)
+    assert.ok(ids.includes(id), `shipped alpha.4 cordis capture lost row ${id}`)
   }
   assert.equal(typeof officialRows.cordis.find(r => r.id === 'tool-pwsh').disabled, 'boolean', 'the capture must carry EVALUATED conditions, not !!js objects')
   assert.equal(officialRows.cordis.find(r => r.id === 'tool-plugin-manager').disabled, false)
@@ -653,8 +653,8 @@ test('the fixture is a real capture of the shipped 0.2.3-alpha.3 preset', () => 
   assert.equal(ids.indexOf('time-context'), ids.indexOf('agent-instructions') + 1, 'time-context drifted from its official slot')
   assert.equal(ids.indexOf('tool-schedule'), ids.indexOf('tool-jobs') + 1, 'tool-schedule drifted from its official slot')
   assert.equal(ids.indexOf('tool-plugin-manager'), ids.indexOf('tool-plugin-market') - 1, 'plugin-market must follow the manager')
-  assert.ok(officialRows.ptc.some(r => r.id === 'tool-document'), 'alpha.3 ptc ships tool-document')
-  assert.equal(officialRows.cordis.some(r => r.id === 'tool-document'), false, 'alpha.3 cordis does not ship tool-document')
+  assert.ok(officialRows.ptc.some(r => r.id === 'tool-document'), 'alpha.4 ptc ships tool-document')
+  assert.equal(officialRows.cordis.some(r => r.id === 'tool-document'), false, 'alpha.4 cordis does not ship tool-document')
   assert.equal(officialRows.cordis.some(r => r.id === 'tool-office'), false, 'the retired tool-office row must be gone (alpha.3 renamed it tool-document)')
   assert.deepEqual(officialRows.cordis.find(r => r.id === 'delegation').config.find(r => r.id === 'tool-subagent-control').config, { interrupt: false })
   const delegation = officialRows.cordis.find(r => r.id === 'delegation').config
@@ -663,10 +663,10 @@ test('the fixture is a real capture of the shipped 0.2.3-alpha.3 preset', () => 
   assert.equal(subagent.config.modelDiscovery, true)
   assert.equal(subagent.config.toolFilter, undefined)
   assert.equal(delegation.some(r => r.id === 'tool-subagent-list-agents'), false)
-  assert.ok(officialRows.ptc.some(r => r.id === 'tool-registry-ptc'), 'the alpha.3 ptc preset mounts the explicit registry row')
+  assert.ok(officialRows.ptc.some(r => r.id === 'tool-registry-ptc'), 'the alpha.4 ptc preset mounts the explicit registry row')
   assert.equal(officialRows.cordis.some(r => r.id === 'tool-executor-ptc'), false, 'the retired executor row must be gone (alpha.3 renamed it tool-registry-ptc)')
-  assert.equal(officialRows.cordis.find(r => r.id === 'tool-fs').config, undefined, 'alpha.3 lets apply_patch follow edit')
-  assert.equal(officialRows.ptc.find(r => r.id === 'tool-fs').config, undefined, 'alpha.3 lets apply_patch follow edit')
+  assert.equal(officialRows.cordis.find(r => r.id === 'tool-fs').config, undefined, 'alpha.4 lets apply_patch follow edit')
+  assert.equal(officialRows.ptc.find(r => r.id === 'tool-fs').config, undefined, 'alpha.4 lets apply_patch follow edit')
 })
 
 test('v0.25.0: probe rows and manager/market follow profileContext', async () => {
@@ -678,7 +678,7 @@ test('v0.25.0: probe rows and manager/market follow profileContext', async () =>
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills' })
     assert.ok(!ids(rows).includes('time-context') && !ids(rows).includes('tool-schedule') && !ids(rows).includes('tool-plugin-market'))
     assert.equal(row(rows, 'tool-plugin-manager').disabled, true)
-    assert.ok(row(rows, 'tool-registry-ptc'), 'alpha.3 always mounts the explicit registry row')
+    assert.ok(row(rows, 'tool-registry-ptc'), 'alpha.4 always mounts the explicit registry row')
     assert.equal(row(rows, 'tool-presentation'), undefined)
     const delegation = row(rows, 'delegation').config
     const subagent = row(delegation, 'tool-subagent')

@@ -20,7 +20,7 @@
 
 ## 单代基线与大版本清理纪律
 
-- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.3-alpha.3`),不再为更老的 dsh 保留运行时探测分支;下限抬升走 0.x 的 minor,并在 CHANGELOG 标 breaking。
+- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.3-alpha.4`),不再为更老的 dsh 保留运行时探测分支;下限抬升走 0.x 的 minor,并在 CHANGELOG 标 breaking。
 - **每次 dsh 大版本或破坏性 rc 适配,重做一次全仓单代审计**:删除旧设置面(`settings.register` / `settingsScope` / `settings.get`)、旧版本能力探测、按旧宿主物化的资产与夹具、只为旧 host 存在的回退;官方已删除的 API 不保留“以防万一”的路径。
 - 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。审计时逐条写明保留理由。
 
@@ -36,7 +36,7 @@
 
 ## 项目一句话
 
-`dsh-ptc-cordis-preset`:DSH 插件,以**声明式预设**(dsh >= 0.2.3-alpha.3 的 `ctx.agentPresets.register`)注册 **`ptc-cordis`(PTC 创造模式)**——组合 = 官方 `ptc` 行(镜像 0.2.3-alpha.3)+ `cordis` 的 persona / tool-cordis / 渐进式 skills;workflow 工具 v0.21.0 起恒不提供(与官方 PTC 模式一致),run_code 只使用官方 Node PTC 后端。
+`dsh-ptc-cordis-preset`:DSH 插件,以**声明式预设**(dsh >= 0.2.3-alpha.4 的 `ctx.agentPresets.register`)注册 **`ptc-cordis`(PTC 创造模式)**——组合 = 官方 `ptc` 行(镜像 0.2.3-alpha.4)+ `cordis` 的 persona / tool-cordis / 渐进式 skills;workflow 工具 v0.21.0 起恒不提供(与官方 PTC 模式一致),run_code 只使用官方 Node PTC 后端。
 
 ## 目录地图
 
@@ -47,14 +47,14 @@
 | `src/client.js` | 浏览器半(手写 ModuleLoader bundle):插件详情页设置卡(`plugins.bundle.config` 座位),只有 Git Bash 去重开关(读对方行)(workflow 旋钮 v0.21.0 退役,python 开关 v0.28.0 删除),21 门语言词典 |
 | `locale/{en,zh}.json` + `icon.svg` | 插件管理页展示资产 |
 | `assets/preset.yml` / `assets/preset.gitbash.yml` | 显示元数据(name/description)。`preset.gitbash.yml` 是 Git Bash 名字的**单一事实来源**(冒烟断言 `presetMetaFor(true).name` 与其 `name:` 一致) |
-| `dsh.plugin.json` | 插件注册表清单(id `dsh-external/dsh-ptc-cordis-preset`;`engines.dsh` = `>=0.2.3-alpha.3`,与 package.json engines/peer 对齐) |
+| `dsh.plugin.json` | 插件注册表清单(id `dsh-external/dsh-ptc-cordis-preset`;`engines.dsh` = `>=0.2.3-alpha.4`,与 package.json engines/peer 对齐) |
 | `cordis.patch.yml` | `dsh.bundle.patch` 层:只做插件行 insert(id `ptc-cordis`);实验性 Python 运行时块随官方后端删除(v0.28.0) |
-| `tests/fixtures/official-preset-rows.0.2.3-alpha.3.json` | 官方 dsh 0.2.3-alpha.3 内置 preset 行序列捕获,`tools/gen-official-preset-fixture.mjs` 生成,smoke 用它双向锁组合对齐 |
+| `tests/fixtures/official-preset-rows.0.2.3-alpha.4.json` | 官方 dsh 0.2.3-alpha.4 内置 preset 行序列捕获,`tools/gen-official-preset-fixture.mjs` 生成,smoke 用它双向锁组合对齐 |
 | `tests/smoke.mjs` | 冒烟测试(33 项;helper 级 + 一个 apply() 真 boot 路径测试) |
 
 ## 核心不变量(改代码前必读)
 
-0. **声明式唯一路径,单代基线(v0.25.0 起)**:宿主下限 `>=0.2.3-alpha.3`,无版本条件分支、无 era/物化/present/rows/executorPlugin 探测——`apply()` 直走声明式注册。兼容门禁由 `engines.dsh` 单独决定(`packages/boot/app-boot/src/plugin-compatibility.ts:57-61`,存在 `engines.dsh` 时忽略 peer);peer `@deepseek-ai/dsh` 与 engines 同步、不设上界,且必须标 `peerDependenciesMeta.optional`,否则 autoInstallPeers 会对 prerelease range 报 `ERR_PNPM_NO_MATCHING_VERSION`。
+0. **声明式唯一路径,单代基线(v0.25.0 起)**:宿主下限 `>=0.2.3-alpha.4`,无版本条件分支、无 era/物化/present/rows/executorPlugin 探测——`apply()` 直走声明式注册。兼容门禁由 `engines.dsh` 单独决定(`packages/boot/app-boot/src/plugin-compatibility.ts:57-61`,存在 `engines.dsh` 时忽略 peer);peer `@deepseek-ai/dsh` 与 engines 同步、不设上界,且必须标 `peerDependenciesMeta.optional`,否则 autoInstallPeers 会对 prerelease range 报 `ERR_PNPM_NO_MATCHING_VERSION`。
 1. **注册只发生一次,重复 id 仍是硬错误**:宿主 registry 对重复 id 直接抛
    `Duplicate agent preset`(agent-preset-registry 的 `definitions.has` 检查)。v0.28.0 删除 Python 后端后
    不再有 volatile 重注册,`apply()` 只在启动时 `registerPreset` 一次。若未来重新引入运行期重注册,
@@ -64,7 +64,7 @@
    `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 的行序列(`insert[0].config.plugins` 的
    `- id:` / `name:` / `disabled:` 与提示词),与 `src/composition.js` 逐行对齐;组合里一行 import
    失败会拒绝**整棵 preset 挂载**(`agent-preset-registry/src/mount.ts`)。对齐由
-   `tests/fixtures/official-preset-rows.0.2.3-alpha.3.json` + `tools/gen-official-preset-fixture.mjs`
+   `tests/fixtures/official-preset-rows.0.2.3-alpha.4.json` + `tools/gen-official-preset-fixture.mjs`
    自动锁住;默认值变化(如某行新增 `disabled: true`、`tool-subagent-control` 的 `interrupt:false`)
    同样要跟。发版后主动 `PUT /sync` npmmirror 消除镜像滞后窗口。
 3. **skills 现场解析,不存快照**:`resolveSkillsDir()` 用 createRequire 解析
@@ -109,7 +109,7 @@
     静默不挂。
 12. **未来破坏点跟踪**:官方宣布的会话持久词汇改名(SESSION_FORMAT_VERSION v0→v1 迁移)落地时复核
     组合是否需要第三形态;dsh-better-sidebar 等外部命名空间演化不在本仓库可控范围内,升级后复核。
-13. **官方增量行探测式接入(0.2.3-alpha.3 单代)**:官方全工具 preset 含 `time-context` /
+13. **官方增量行探测式接入(0.2.3-alpha.4 单代)**:官方全工具 preset 含 `time-context` /
     `tool-schedule` 两行;alpha.3 删除了 subagent 的 `toolFilter.deny`(`schedule_*`),组合不再产出任何
     toolFilter。`tool-plugin-manager` 之后是 `tool-plugin-market`(cordis 侧跟 `!!js !profileContext`,
     ptc 侧禁用;组合以 `pluginMarket` 探针接入,disabled 跟随创建侧开关)。`standard` / `ptc` 在 `present`
@@ -134,7 +134,7 @@
    保留 + 提示。**没有可翻的 Python / workflow 旋钮**:携带旧 `pythonRuntime` / `pythonBin` / `workflow`
    配置键的安装应被忽略(不迁移、不报错、不重注册)。
 4. 升级 dsh 后:按不变量 2 核对官方 patch.yml 行序列/提示词/disabled 默认值,重跑 fixture 生成器
-   (alpha.3 捕获:runtime 0.2.3-alpha.3,cordis 23 行 / ptc 24 行)。
+   (alpha.4 捕获:runtime 0.2.3-alpha.4,cordis 23 行 / ptc 24 行)。
 5. Git Bash 联动改动:隔离实例 + 探针翻转(见 CHANGELOG v0.14.0 的完整方案);卡片面用无头浏览器
    确认只有 `与 dsh-gitbash-shell 去重` 一行渲染。
 6. dsh-ops 联动改动:隔离实例装 dsh-ops 0.5.0+(0.5.3 起另验 `ops-ptc` 默认模式与 `forceDefaultOpsPtc` 开关),确认启动组合含 `dsh-ops-integration` 行、PTC 会话可调用 ops 文件工具且没有 `ops_bash`;卸掉 dsh-ops 后该行消失、preset 仍可注册。

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "PTC 创造模式",
-    "description": "内置预设从未组合过的并集:PTC 模式(run_code 作为编排面)+ 创造模式的 Cordis 工具集与编写技能,以声明式预设活在模式名录里。workflow 工具恒不提供;run_code 使用官方 Node/TypeScript 后端。仅支持 dsh >=0.2.3-alpha.3。"
+    "description": "内置预设从未组合过的并集:PTC 模式(run_code 作为编排面)+ 创造模式的 Cordis 工具集与编写技能,以声明式预设活在模式名录里。workflow 工具恒不提供;run_code 使用官方 Node/TypeScript 后端。仅支持 dsh >=0.2.3-alpha.4。"
   }
 }

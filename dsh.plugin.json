@@ -1,10 +1,10 @@
 {
   "id": "dsh-external/dsh-ptc-cordis-preset",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "main": "./src/index.js",
-  "description": "PTC 模式基础上的创造模式:以声明式 preset('ptc-cordis')注入 DSH,组合 = 官方 ptc 行 + cordis 的 persona / tool-cordis / 渐进式 skills。workflow 工具恒不提供,与官方 PTC 一致。联动 dsh-gitbash-shell:两者同装时名录带 Git Bash 后缀且可去重;联动 dsh-ops 0.5.0:探测到单行后显式挂 dsh-ops/integration,取得文件工具但 shell:false。仅支持 dsh >=0.2.3-alpha.3。",
+  "description": "PTC 模式基础上的创造模式:以声明式 preset('ptc-cordis')注入 DSH,组合 = 官方 ptc 行 + cordis 的 persona / tool-cordis / 渐进式 skills。workflow 工具恒不提供,与官方 PTC 一致。联动 dsh-gitbash-shell:两者同装时名录带 Git Bash 后缀且可去重;联动 dsh-ops 0.5.0:探测到单行后显式挂 dsh-ops/integration,取得文件工具但 shell:false。仅支持 dsh >=0.2.3-alpha.4。",
   "engines": {
-    "dsh": ">=0.2.3-alpha.3"
+    "dsh": ">=0.2.3-alpha.4"
   },
   "contributes": {
     "tools": [],

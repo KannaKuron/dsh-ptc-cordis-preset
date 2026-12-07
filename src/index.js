@@ -8,7 +8,7 @@
  * guidance). Creation mode is based on standard; this plugin contributes the
  * missing fourth combination: PTC mode PLUS the Creation-mode additions.
  *
- * HOW (declarative, dsh >= 0.2.3-alpha.3): directory presets are gone — the preset
+ * HOW (declarative, dsh >= 0.2.3-alpha.4): directory presets are gone — the preset
  * is a definition registered through `ctx.agentPresets.register()` whose rows
  * come from src/composition.js (the committed, reviewable data: the shipped
  * `ptc` preset rows plus the `cordis` persona / `tool-cordis` row / skill
@@ -84,7 +84,7 @@ const MARKER_FILE = '.plugin-managed.json'
 export const COVERAGE_CAPABILITY = 'ptcCordisPreset'
 
 /**
- * Row Config = the settings surface on dsh >= 0.2.3-alpha.3 (values persist
+ * Row Config = the settings surface on dsh >= 0.2.3-alpha.4 (values persist
  * under the row id; the patch row id is 'ptc-cordis'). Empty since v0.28.0:
  * the experimental Python backend this plugin used to switch to was removed
  * upstream, so no preset-owned setting remains. An empty schema serves NO
@@ -339,7 +339,7 @@ async function publishPresetCoverage(ctx) {
   }
 }
 
-// ── declarative registration (dsh >= 0.2.3-alpha.3) ──────────────────────────
+// ── declarative registration (dsh >= 0.2.3-alpha.4) ──────────────────────────
 //
 // A preset is a definition registered through agentPresets.register(); the
 // directory materializer is gone. The cleanup below only removes the tree
@@ -405,7 +405,7 @@ function cleanupLegacyTree() {
  * follows `present` on standard/ptc. alpha.3 removed the subagent
  * schedule_* toolFilter deny, so the composition emits no toolFilter.
  *
- * PTC mounts the tool-registry-ptc row (the 0.2.3-alpha.3 tool-execution
+ * PTC mounts the tool-registry-ptc row (the 0.2.3-alpha.4 tool-execution
  * architecture; alpha.2 named it tool-executor-ptc), the subagent config
  * carries `modelSelection` + opt-in `modelDiscovery`, and list-agents folded
  * into the control row. `profileContext` is the host fact the manager/market

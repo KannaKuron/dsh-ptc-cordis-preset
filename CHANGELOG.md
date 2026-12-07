@@ -5,6 +5,18 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.30.0 — 2026-12-07
+
+**类型**:breaking(feat:适配 dsh 0.2.3-alpha.4)
+
+- **宿主下限**：`engines.dsh` 与 peer `@deepseek-ai/dsh` 统一抬到 `>=0.2.3-alpha.4`；旧宿主请留在 v0.29.0。本轮只进 `alpha适配` 分支，不合并 `main`、不发 npm。
+- **组合对齐 alpha.4**：官方 `packages/bundle/web-app/presets` 从 alpha.3 到 alpha.4 零 diff，组合行集不变（cordis 23 行 / ptc 24 行）。`packages/preset/agent-preset-registry`、`persona`、`agent-preset` 同样无源码变化，因此没有行级适配改动。
+- **fixture**：重建 `tests/fixtures/official-preset-rows.0.2.3-alpha.4.json`（runtime 0.2.3-alpha.4，cordis 23 行 / ptc 24 行）；与 alpha.3 夹具逐行比对仅 runtime 行变化，其余完全相同，旧夹具删除。
+- **文档与注释**：package.json / dsh.plugin.json / locale 描述、README 中英、AGENTS 当前下限与验证记录、源码与生成器注释全部改为 alpha.4；保留的 alpha.3 措辞仅指历史改名事实（tool-office→tool-document、tool-executor-ptc→tool-registry-ptc、subagent schedule deny 删除）。
+- **验证**：`npm test` 33 tests / 33 pass（含 fixture 双向对齐与 apply() 真 boot）；`node --check` src/index.js、src/composition.js、src/client.js、tests/smoke.mjs、tools/gen-official-preset-fixture.mjs 通过；`git diff --check` 通过。
+- **真机（dsh 0.2.3-alpha.4）**：tarball `dsh-ptc-cordis-preset-0.30.0.tgz`（shasum `a5ccfea01df121d4a51473da0062a683c0f2d3f5`）装入独立 `DSH_HOME` 的 web profile，3095 端口启动；插件页显示 `PTC 创造模式 v0.30.0`，模式选择器出现「PTC 创造模式」；再装入 dsh-gitbash-shell 0.58.0 后，设置卡渲染「插件联动 → 与 dsh-gitbash-shell 去重」，默认「保留两个（默认）」，提示文案同步；0 pageerror。仅有的 404 是 macOS 非 win32 下 `dsh-gitbash-shell/api/status` 未注册的预期行为。
+- **验证边界**：本轮不涉及 Windows/Git Bash 执行链，未在 Windows 真机复验组合运行；卡片「去重」开关的实际翻转与跨卡同步仍按既有 v0.14.0 探针方案执行。
+
 ## v0.29.0 — 2026-11-28
 
 **类型**:breaking(feat:适配 dsh 0.2.3-alpha.3)

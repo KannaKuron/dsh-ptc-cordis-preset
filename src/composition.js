@@ -1,11 +1,11 @@
 /**
- * dsh-ptc-cordis-preset — declarative composition rows (dsh >= 0.2.3-alpha.3).
+ * dsh-ptc-cordis-preset — declarative composition rows (dsh >= 0.2.3-alpha.4).
  *
  * Presets are DECLARED: a definition registered through agentPresets.register().
  * This module is the committed, reviewable composition DATA for that
  * registration.
  *
- * It mirrors the official 'cordis' preset (0.2.3-alpha.3 capture, see
+ * It mirrors the official 'cordis' preset (0.2.3-alpha.4 capture, see
  * tests/fixtures) with this preset's union deltas:
  *
  *   - PTC mode: the explicit tool-registry-ptc row — this preset is PTC mode
@@ -30,7 +30,7 @@ function off(value) {
   return value === true ? { disabled: true } : {}
 }
 
-// Plan-mode section, byte-exact from the official 0.2.3-alpha.3 patch.yml.
+// Plan-mode section, byte-exact from the official 0.2.3-alpha.4 patch.yml.
 const PLAN_SECTION_TAIL = `Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
 
 Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
@@ -65,7 +65,7 @@ const PLAN_SECTION = `You are in plan mode. Stay in plan mode until the user app
  *   from). `profileContext` follows the live service: the manager/market rows
  *   are enabled on the Creation side and disabled on the PTC side, exactly
  *   like the official cordis/ptc presets. tool-fs carries no config: the
- *   alpha.3 full presets let apply_patch follow edit (both on).
+ *   alpha.4 full presets let apply_patch follow edit (both on).
  * @param {boolean} [input.inlinePatched] - v0.21.2: the peer capability's
  *   `inlinePatched` flag (dsh-gitbash-shell v0.35.1+) — its inline route-B
  *   patch serves a private Git Bash tool to every agent whose face has a pwsh
@@ -108,7 +108,7 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
   // dsh-ops presence, so it releases the disablement the same way; older
   // peers never publish the field (undefined -> false) and keep v0.20.0.
   const pwshDisabled = routeB ? !win : (gitBashActive && !opsPresent && !peerPwshTool ? true : !win)
-  // dsh 0.2.3-alpha.3 has one tool-execution shape: the explicit
+  // dsh 0.2.3-alpha.4 has one tool-execution shape: the explicit
   // tool-registry-ptc row, subagent `modelSelection` + `modelDiscovery`, and
   // list_agents folded into the control row. The manager/market rows follow
   // the live profile context.
@@ -181,8 +181,8 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
       group: true,
       isolate: { workflowEngine: true },
       config: [
-        // 0.2.3-alpha.3 folds list_agents into the control row itself; the
-        // separate child row does not exist. 0.2.3-alpha.3 ships
+        // 0.2.3-alpha.4 folds list_agents into the control row itself; the
+        // separate child row does not exist. 0.2.3-alpha.4 ships
         // Config.interrupt=false on every full preset, so write it always.
         { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', config: { interrupt: false } },
         {
@@ -247,12 +247,12 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
       ...(skillsDir ? { config: { customSkillDirs: [skillsDir] } } : {}),
     },
     // Creation side owns the skill catalog: the official cordis preset hides
-    // the two plugin-authoring skills from the generic tool (0.2.3-alpha.3);
+    // the two plugin-authoring skills from the generic tool (0.2.3-alpha.4);
     // the PTC side of the official ptc preset carries no config, so this union
     // deliberately follows cordis.
     { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill', config: { excludedSkills: ['official-plugins', 'personalized-pages'] } },
     { id: 'present', name: '@deepseek-ai/dsh-tool-present' },
-    // alpha.3 keeps the native document tool after present in the official
+    // alpha.4 keeps the native document tool after present in the official
     // PTC preset (cordis does not carry it); this preset's PTC side mirrors
     // ptc. The package and row were renamed from tool-office in alpha.3.
     ...(office ? [{ id: 'tool-document', name: '@deepseek-ai/dsh-tool-document' }] : []),
