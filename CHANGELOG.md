@@ -9,7 +9,7 @@
 
 **类型**:breaking(feat:一份发布同时兼容 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主代)
 
-- **兼容目标**:同一份发布覆盖两条宿主代 —— 0.2.2 代(以 **dsh 0.2.2-rc.5** 验证,含实验性 Python PTC 后端)与 0.3.0 代(以 **dsh 0.3.0-rc.1** 验证,官方已删除 Python 后端)。`engines.dsh` 与 peer `@deepseek-ai/dsh` 回到 `>=0.2.2-rc.1`,`engines.node` 保持 `>=24.9.0`。本轮只进 `alpha适配` 分支,不合并 `main`、不发 npm。
+- **兼容目标**:同一份发布覆盖两条宿主代 —— 0.2.2 代(以 **dsh 0.2.2-rc.5** 验证,含实验性 Python PTC 后端)与 0.3.0 代(以 **dsh 0.3.0-rc.1** 验证,官方已删除 Python 后端)。`engines.dsh` 与 peer `@deepseek-ai/dsh` 回到 `>=0.2.2-rc.1`,`engines.node` 保持 `>=24.9.0`。v0.31.0 由 `alpha适配` 合并回 `main` 后随 GitHub Release 发布到 npm。
 - **恢复旧代实现为兼容层**:把 main(v0.27.0)上的 `src/python-probe.js`、`src/runtime.js`、`src/snapshot-path.js`、Python 设置卡(client)、`cordis.patch.yml` 的 Python 运行时块与 `optionalDependencies` 恢复,并与 rc.1 适配分层共存;不整文件回退 rc.1 改动。
 - **宿主代探测(新增 `probeHostEra`)**:不解析版本号,只用 `createRequire(ctx.baseUrl).resolve()` 探测官方 preset 行包 —— `@deepseek-ai/dsh-tool-registry-ptc` / `@deepseek-ai/dsh-tool-document` 命中即 `modern`,否则 `@deepseek-ai/dsh-tool-executor-ptc` / `@deepseek-ai/dsh-tool-office` 命中即 `legacy`,都解析不到降级 `legacy`(保持旧宿主行为)。探测失败绝不 reject boot。
 - **两代行集只差 5 处**(`pluginsFor(..., era)` 切换,其余行逐行同形):①`tool-fs` legacy 写 `config:{applyPatch:false}`,modern 无 config;②`tool-subagent-control` modern 恒写 `config:{interrupt:false}`,legacy 仅在 office 探针成立时写;③PTC 执行行 legacy `tool-executor-ptc` / modern `tool-registry-ptc`;④`tool-skill` modern 带 `excludedSkills:['official-plugins','personalized-pages']`,legacy 无;⑤office 行 legacy `tool-office` / modern `tool-document`(`probeHostExtras(..., era)` 的 office 探针按代选包)。
