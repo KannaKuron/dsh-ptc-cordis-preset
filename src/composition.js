@@ -1,15 +1,27 @@
 /**
- * dsh-ptc-cordis-preset — declarative composition rows (dsh >= 0.2.3-alpha.4).
+ * dsh-ptc-cordis-preset — declarative composition rows (dsh >= 0.2.2-rc.1).
  *
  * Presets are DECLARED: a definition registered through agentPresets.register().
  * This module is the committed, reviewable composition DATA for that
  * registration.
  *
- * It mirrors the official 'cordis' preset (0.2.3-alpha.4 capture, see
- * tests/fixtures) with this preset's union deltas:
+ * It mirrors the official 'cordis' preset with this preset's union deltas.
+ * The mirror follows the HOST GENERATION, selected by `era` (the host half
+ * probes it: see probeHostEra in index.js):
  *
- *   - PTC mode: the explicit tool-registry-ptc row — this preset is PTC mode
- *     PLUS the Creation-mode additions;
+ *   - 'legacy' — dsh 0.2.2-rc.5 line: tool-executor-ptc, tool-office,
+ *     tool-fs config { applyPatch: false }, tool-subagent-control only takes
+ *     { interrupt: false } when the office row probes in, and tool-skill has
+ *     no config (tests/fixtures/official-preset-rows.0.2.2-rc.5.json);
+ *   - 'modern' — dsh 0.3.0-rc.1 line: tool-registry-ptc, tool-document, no
+ *     tool-fs config, tool-subagent-control always { interrupt: false }, and
+ *     tool-skill config { excludedSkills: [...] }
+ *     (tests/fixtures/official-preset-rows.0.3.0-rc.1.json).
+ *
+ * Everything else is row-for-row identical across both generations. This
+ * preset is PTC mode PLUS the Creation-mode additions:
+ *
+ *   - PTC mode: the explicit executor/registry row (per `era`);
  *   - since v0.20.0 both workflow rows are PERMANENTLY disabled — the
  *     official 'ptc' patch's exact shape. run_code is this preset's only
  *     model-authored orchestration surface (the engine itself runs through
@@ -30,7 +42,7 @@ function off(value) {
   return value === true ? { disabled: true } : {}
 }
 
-// Plan-mode section, byte-exact from the official 0.2.3-alpha.4 patch.yml.
+// Plan-mode section, byte-exact from the official 0.2.2-rc.1 patch.yml.
 const PLAN_SECTION_TAIL = `Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
 
 Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
@@ -60,12 +72,15 @@ const PLAN_SECTION = `You are in plan mode. Stay in plan mode until the user app
  *   A preset row whose package is absent rejects the WHOLE mount, so these
  *   ride a probe: each package flag is true only when
  *   `@deepseek-ai/dsh-time-context` / `@deepseek-ai/dsh-tool-schedule` /
- *   `@deepseek-ai/dsh-plugin-market/tools` resolve from the HOST's module
+ *   `@deepseek-ai/dsh-plugin-market/tools` / the era's office package
+ *   (`@deepseek-ai/dsh-tool-office` on 'legacy',
+ *   `@deepseek-ai/dsh-tool-document` on 'modern') resolve from the HOST's module
  *   base (`ctx.baseUrl` — the same base `prepareProfileEntries` mounts rows
  *   from). `profileContext` follows the live service: the manager/market rows
  *   are enabled on the Creation side and disabled on the PTC side, exactly
- *   like the official cordis/ptc presets. tool-fs carries no config: the
- *   alpha.4 full presets let apply_patch follow edit (both on).
+ *   like the official cordis/ptc presets. tool-fs carries
+ *   `config: { applyPatch: false }` only on the 'legacy' generation (the
+ *   rc.1 full-preset shape); 0.3.0-rc.1 ships the row bare.
  * @param {boolean} [input.inlinePatched] - v0.21.2: the peer capability's
  *   `inlinePatched` flag (dsh-gitbash-shell v0.35.1+) — its inline route-B
  *   patch serves a private Git Bash tool to every agent whose face has a pwsh
@@ -86,6 +101,10 @@ const PLAN_SECTION = `You are in plan mode. Stay in plan mode until the user app
  *   added for `ptc-cordis` (profile `ptc`: resident ops file tools plus
  *   discovery, no shell, official tools untouched). Without it nothing
  *   changes — the v0.25.0 pwsh dedup still owns the row.
+ * @param {'legacy'|'modern'} [input.era] - the probed host generation
+ *   (dsh 0.2.2-rc.5 vs 0.3.0-rc.1). Defaults to 'legacy' so the 0.2.2 row
+ *   mirror stays the fallback when the probe cannot resolve either PTC
+ *   executor package.
  * @param {boolean} [input.peerPwshTool] - v0.20.1: the peer's
  *   `gitBash.pwshToolEnabled` (dsh-gitbash-shell v0.40.3+) — the masking
  *   layer's exact verdict, i.e. the user turned the official pwsh row ON by
@@ -94,8 +113,12 @@ const PLAN_SECTION = `You are in plan mode. Stay in plan mode until the user app
  *   false) and keep v0.20.0.
  * @returns {object[]} the declarative plugins list.
  */
-export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, hostExtras = {}, opsPresent = false, peerPwshTool = false }) {
+export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, hostExtras = {}, opsPresent = false, peerPwshTool = false, era = 'legacy' }) {
   const win = typeof process !== 'undefined' && process.platform === 'win32'
+  // v0.31.0: the one generation switch in this file. Five row differences
+  // between dsh 0.2.2-rc.5 ('legacy') and 0.3.0-rc.1 ('modern') — see the
+  // module header. Both fixtures lock their side (tests/smoke.mjs).
+  const modern = era === 'modern'
   // v0.21.2: route-B peers (dsh-gitbash-shell v0.39.0+) patch their own bash
   // tool into every agent that has a pwsh tool but no bash tool. Serve them
   // the official win32 shape so the route can fire; keep the v0.13.0 shape
@@ -108,10 +131,11 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
   // dsh-ops presence, so it releases the disablement the same way; older
   // peers never publish the field (undefined -> false) and keep v0.20.0.
   const pwshDisabled = routeB ? !win : (gitBashActive && !opsPresent && !peerPwshTool ? true : !win)
-  // dsh 0.2.3-alpha.4 has one tool-execution shape: the explicit
-  // tool-registry-ptc row, subagent `modelSelection` + `modelDiscovery`, and
-  // list_agents folded into the control row. The manager/market rows follow
-  // the live profile context.
+  // The host PTC executor row is generation-specific (tool-executor-ptc on
+  // 0.2.2-rc.5, tool-registry-ptc on 0.3.0-rc.1). Everything around it —
+  // subagent `modelSelection` + `modelDiscovery`, list_agents folded into
+  // the control row, the manager/market rows following the live profile
+  // context — is identical across both.
   const { timeContext = false, toolSchedule = false, pluginMarket = false, office = false, profileContext = false } = hostExtras
   return [
     {
@@ -135,9 +159,10 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
     ...(timeContext ? [{ id: 'time-context', name: '@deepseek-ai/dsh-time-context' }] : []),
     { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', ...off(bashDisabled) },
     { id: 'tool-pwsh', name: '@deepseek-ai/dsh-tool-pwsh', ...off(pwshDisabled) },
-    // 0.2.3-alpha.3 removed the explicit applyPatch:false from every full
-    // preset; apply_patch now follows edit and is available by default.
-    { id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs' },
+    // 0.2.2-rc.5 ships every full-tool preset with the new apply_patch tool
+    // explicitly OFF beside edit; 0.3.0-rc.1 ships the row bare (apply_patch
+    // is gone from the tool surface).
+    { id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs', ...(modern ? {} : { config: { applyPatch: false } }) },
     {
       id: 'tool-fs-search',
       name: '@deepseek-ai/dsh-tool-fs-search',
@@ -181,10 +206,12 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
       group: true,
       isolate: { workflowEngine: true },
       config: [
-        // 0.2.3-alpha.4 folds list_agents into the control row itself; the
-        // separate child row does not exist. 0.2.3-alpha.4 ships
-        // Config.interrupt=false on every full preset, so write it always.
-        { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', config: { interrupt: false } },
+        // 0.2.2-rc.1 folds list_agents into the control row itself; the
+        // separate child row does not exist. rc.2 added Config.interrupt
+        // (default true) and ships it false: on the 0.2.2 line only the
+        // official ptc patch (the office-carrying full preset) writes it,
+        // while 0.3.0-rc.1 writes it on every full preset.
+        { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', ...(modern || office ? { config: { interrupt: false } } : {}) },
         {
           id: 'tool-subagent',
           name: '@deepseek-ai/dsh-tool-subagent',
@@ -226,9 +253,12 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
       config: { fetch: true, searchTimeoutMs: 60000 },
     },
     // PTC mode for this agent alone — the union's defining row (the base
-    // deployment keeps tool-registry-native; a scoped row overrides it).
-    // alpha.3 renamed the row and package from tool-executor-*.
-    { id: 'tool-registry-ptc', name: '@deepseek-ai/dsh-tool-registry-ptc' },
+    // deployment keeps the native executor; a scoped row overrides it).
+    // Generations differ in the row id/package: 0.3.0-rc.1 renamed the
+    // executor provider to tool-registry-ptc.
+    ...(modern
+      ? [{ id: 'tool-registry-ptc', name: '@deepseek-ai/dsh-tool-registry-ptc' }]
+      : [{ id: 'tool-executor-ptc', name: '@deepseek-ai/dsh-tool-executor-ptc' }]),
     // dsh-ops 0.5.0 leaves custom presets alone until they opt in. Mount the
     // public integration entry for THIS preset: PTC file tools + discovery,
     // no shell, official tools kept. The preset id must match the registration.
@@ -246,16 +276,15 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
       name: '@deepseek-ai/dsh-skill-filesystem',
       ...(skillsDir ? { config: { customSkillDirs: [skillsDir] } } : {}),
     },
-    // Creation side owns the skill catalog: the official cordis preset hides
-    // the two plugin-authoring skills from the generic tool (0.2.3-alpha.4);
-    // the PTC side of the official ptc preset carries no config, so this union
-    // deliberately follows cordis.
-    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill', config: { excludedSkills: ['official-plugins', 'personalized-pages'] } },
+    // 0.3.0-rc.1's official cordis/ptc rows exclude the two skill catalogs
+    // that would only advertise host-official tooling here; 0.2.2-rc.5 has no
+    // such config.
+    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill', ...(modern ? { config: { excludedSkills: ['official-plugins', 'personalized-pages'] } } : {}) },
     { id: 'present', name: '@deepseek-ai/dsh-tool-present' },
-    // alpha.4 keeps the native document tool after present in the official
-    // PTC preset (cordis does not carry it); this preset's PTC side mirrors
-    // ptc. The package and row were renamed from tool-office in alpha.3.
-    ...(office ? [{ id: 'tool-document', name: '@deepseek-ai/dsh-tool-document' }] : []),
+    // The native document/office tool after present in the official PTC
+    // preset (cordis does not carry it); this preset's PTC side mirrors ptc.
+    // 0.3.0-rc.1 renamed tool-office to tool-document.
+    ...(office ? [{ id: modern ? 'tool-document' : 'tool-office', name: modern ? '@deepseek-ai/dsh-tool-document' : '@deepseek-ai/dsh-tool-office' }] : []),
     // Creation side: enabled only under the live profile context, exactly
     // like the official cordis preset.
     {

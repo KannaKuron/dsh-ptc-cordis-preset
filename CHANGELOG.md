@@ -5,6 +5,22 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.31.0 — 2026-12-13
+
+**类型**:breaking(feat:一份发布同时兼容 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主代)
+
+- **兼容目标**:同一份发布覆盖两条宿主代 —— 0.2.2 代(以 **dsh 0.2.2-rc.5** 验证,含实验性 Python PTC 后端)与 0.3.0 代(以 **dsh 0.3.0-rc.1** 验证,官方已删除 Python 后端)。`engines.dsh` 与 peer `@deepseek-ai/dsh` 回到 `>=0.2.2-rc.1`,`engines.node` 保持 `>=24.9.0`。本轮只进 `alpha适配` 分支,不合并 `main`、不发 npm。
+- **恢复旧代实现为兼容层**:把 main(v0.27.0)上的 `src/python-probe.js`、`src/runtime.js`、`src/snapshot-path.js`、Python 设置卡(client)、`cordis.patch.yml` 的 Python 运行时块与 `optionalDependencies` 恢复,并与 rc.1 适配分层共存;不整文件回退 rc.1 改动。
+- **宿主代探测(新增 `probeHostEra`)**:不解析版本号,只用 `createRequire(ctx.baseUrl).resolve()` 探测官方 preset 行包 —— `@deepseek-ai/dsh-tool-registry-ptc` / `@deepseek-ai/dsh-tool-document` 命中即 `modern`,否则 `@deepseek-ai/dsh-tool-executor-ptc` / `@deepseek-ai/dsh-tool-office` 命中即 `legacy`,都解析不到降级 `legacy`(保持旧宿主行为)。探测失败绝不 reject boot。
+- **两代行集只差 5 处**(`pluginsFor(..., era)` 切换,其余行逐行同形):①`tool-fs` legacy 写 `config:{applyPatch:false}`,modern 无 config;②`tool-subagent-control` modern 恒写 `config:{interrupt:false}`,legacy 仅在 office 探针成立时写;③PTC 执行行 legacy `tool-executor-ptc` / modern `tool-registry-ptc`;④`tool-skill` modern 带 `excludedSkills:['official-plugins','personalized-pages']`,legacy 无;⑤office 行 legacy `tool-office` / modern `tool-document`(`probeHostExtras(..., era)` 的 office 探针按代选包)。
+- **fixture 重建**:删除 `official-preset-rows.0.2.2.json` 与 `official-preset-rows.0.2.3-alpha.4.json`,新提交 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(runtime 0.2.2-rc.5,cordis 23 行 / ptc 24 行)与 `official-preset-rows.0.3.0-rc.1.json`(runtime 0.3.0-rc.1,同 23/24 行);生成器 `tools/gen-official-preset-fixture.mjs` 支持用两条 dsh worktree + `DESKTOP_BUILD` 分别捕获两代,并修正 `baseUrl` 为安装树内路径(裸 git checkout 缺少部署包会导致 skill-filesystem 行求值失败)。两代夹具在冒烟测试里双向逐行锁死。
+- **Python 后端仅 legacy 代**:legacy 保持原翻转语义(volatile-update 先 `await previous()` 摘旧、再挂新,失败回滚旧组合,意图写 `ptc-cordis-runtime.json` 快照供 boot 期 patch 的 `!!js` 读取);modern 代 `apply()` 强制 Python off、翻转只打日志不重注册、capability 报 `pythonBackend:'node'` 与 `pythonIssue` 说明,快照也会被改写为 off。`cordis.patch.yml` 四个 `!!js` 锚点新增**现代宿主守卫**:后端包在 0.3.0-rc.1 profile 里仍会作为 optionalDependency 被装上,单靠解析它无法区分两代,故同探 `tool-registry-ptc` / `tool-document`,命中则 ON 锚恒 `false`、OFF 锚恒 `true` —— modern 代永远保留官方 Node 行,旧 ON 快照升级后也不会把 Node 行卸掉。
+- **测试**:`node --test tests/smoke.mjs` = **tests 59 / pass 59 / fail 0 / skipped 0**。新增或改造:双代组合逐格对齐(legacy 对 rc.5 夹具、modern 对 rc.1 夹具)、夹具真实性双条(执行行/office 行/manager 默认值/tool-fs config/tool-skill excludedSkills 各按代断言)、`probeHostEra` 五类分支(真实解析 + 假 resolve)、`probeHostExtras` 按代选 office 包、patch `modernHost` 守卫文本断言、rc.1 apply() 真 boot(断言注册出 `tool-registry-ptc`、无 `tool-executor-ptc`、Python 强制 off、快照被改写),同时保留 legacy 的 Python 快照/翻转/补丁守卫/era 契约测试。
+- **真机验证(两套隔离 DSH_HOME,均装 tarball)**:tarball `dsh-ptc-cordis-preset-0.31.0.tgz`(18 files / 103495 bytes,shasum `cf11b0d4c2e0688ebe0c9900f85849e4c3cabbac`;由提交前工作区打包,与最终提交产物的唯一差异是本 CHANGELOG 条目自身文本)。
+  - **dsh 0.2.2-rc.5**(49425 端口):启动日志 `registered declaratively (dsh 0.2.2-rc.5 host rows, workflow tool permanently off, matching the official ptc preset, optional rows: time-context + tool-schedule + plugin-market + office)`;`/api/agentPresets/list` 返回 `ptc-cordis`(name「PTC 创造模式」,order 5);模式选择器菜单出现「PTC 创造模式」;插件详情页显示 `v0.31.0`,设置卡渲染「run_code 后端」与「与 dsh-gitbash-shell 去重」;0 pageerror、0 console error。
+  - **dsh 0.3.0-rc.1**(49435 端口):启动日志 `registered declaratively (dsh 0.3.0-rc.1 host rows, ...)`;`/api/agentPresets/list` 含 `ptc-cordis`(与官方 `cordis` 同 order 5,按 id 排在 cordis 之后);模式选择器同时出现「聊天模式」(rc.1 新增)与「PTC 创造模式」;插件详情页显示 `v0.31.0`,设置卡同两行;0 pageerror、0 console error。
+- **风险**:①client 半读不到宿主代,modern 代设置卡仍渲染 Python 开关(翻转会被宿主忽略,仅日志提示),文案分支留待后续(见 AGENTS.md 后续项);②中间代 0.2.3-alpha.2 ~ alpha.4 按探测落到对应行集(alpha.3/4 与 rc.1 同形、alpha.2 落 legacy),但只在 rc.5 与 rc.1 两端做了真机,中间代属尽力兼容;③未在 Windows 复验(legacy Python 块与 Git Bash 执行链本就限非 win32,本轮无改动);④Git Bash 联动去重卡只验证渲染与文案,跨卡翻转未在本轮重跑 v0.14.0 探针方案。
+
 ## v0.30.0 — 2026-12-07
 
 **类型**:breaking(feat:适配 dsh 0.2.3-alpha.4)

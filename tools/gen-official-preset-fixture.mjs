@@ -1,5 +1,5 @@
 /**
- * Regenerate tests/fixtures/official-preset-rows.0.2.3-alpha.4.json from a dsh checkout.
+ * Regenerate the official preset-row fixture from a dsh checkout at a given tag.
  *
  * The fixture is a capture of the shipped preset rows — `{cordis,ptc}.patch.yml`
  * parsed with the Loader's own dialect and with every `!!js` condition evaluated
@@ -7,13 +7,24 @@
  * declarative composition against the official text WITHOUT needing a dsh
  * checkout to run.
  *
- * Usage: node tools/gen-official-preset-fixture.mjs [out.json]
- *        DSH_CHECKOUT=/path/to/deepseek-harness (default: the local checkout)
+ * This plugin spans two dsh lines: 0.2.2 (through 0.2.2-rc.5) and 0.3.x (from
+ * 0.3.0-rc.1). Capture one fixture per line and pin it in tests/smoke.mjs:
  *
- * The YAML dialect is recreated here with the `yaml` package: alpha.3 stopped
- * exporting `entryListSchema` from @deepseek-ai/cordis-plugin-include, so the
- * reader keeps the `!!js` scalar tag the Loader resolves into `{__jsExpr}`.
+ *   git -C /path/to/deepseek-harness worktree add --detach /tmp/harness-022rc5 dsh-v0.2.2-rc.5
+ *   git -C /path/to/deepseek-harness worktree add --detach /tmp/harness-030rc1 dsh-v0.3.0-rc.1
+ *   DSH_CHECKOUT=/tmp/harness-022rc5 DESKTOP_BUILD=/tmp/dsh-022rc5 node tools/gen-official-preset-fixture.mjs
+ *   DSH_CHECKOUT=/tmp/harness-030rc1 DESKTOP_BUILD=/tmp/dsh-030rc1 node tools/gen-official-preset-fixture.mjs
+ *
+ * Usage: node tools/gen-official-preset-fixture.mjs [out.json]
+ *        DSH_CHECKOUT=/path/to/deepseek-harness (default: the local checkout, at the tag to capture)
+ *
+ * The YAML dialect is recreated here with the `yaml` package: newer lines no
+ * longer export `entryListSchema` from @deepseek-ai/cordis-plugin-include, so
+ * the reader keeps the `!!js` scalar tag the Loader resolves into `{__jsExpr}`.
  * Point DESKTOP_BUILD at any installed dsh tree that carries `yaml`.
+ *
+ * The default output path is derived from the captured runtime version:
+ * tests/fixtures/official-preset-rows.<runtime>.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -46,7 +57,12 @@ function official(preset) {
   const doc = yaml.parse(readFileSync(file, 'utf8'), jsOptions)
   const row = doc[0].insert.find(r => r.id === `preset-${preset}`)
   const ctx = { get: n => (n === 'profileContext' ? {} : undefined) }
-  return { rows: resolve(row.config.plugins, ctx, pathToFileURL(file).href), conditional: conditionalDisabled(row.config.plugins) }
+  // Resolve from the installed tree, not the bare checkout: the skill-filesystem
+  // expression resolves @deepseek-ai/dsh-agent-preset through createRequire(baseUrl),
+  // which a git worktree without node_modules cannot answer. The value is dropped
+  // by portable() anyway.
+  const baseUrl = pathToFileURL(join(DESKTOP, 'index.js')).href
+  return { rows: resolve(row.config.plugins, ctx, baseUrl), conditional: conditionalDisabled(row.config.plugins) }
 }
 
 /**
@@ -72,16 +88,17 @@ function portable(rows) {
 }
 const cordis = official('cordis')
 const ptc = official('ptc')
+const runtime = JSON.parse(readFileSync(join(HARNESS, 'package.json'), 'utf8')).version
 const out = {
   $comment: 'Generated from a dsh checkout by tools/gen-official-preset-fixture.mjs; do not hand-edit.',
   source: 'packages/bundle/web-app/presets/{cordis,ptc}.patch.yml',
-  runtime: JSON.parse(readFileSync(join(HARNESS, 'package.json'), 'utf8')).version,
+  runtime,
   evaluatedFor: { platform: process.platform, profileContext: true },
   cordis: portable(cordis.rows),
   ptc: portable(ptc.rows),
   conditionalDisabled: { cordis: cordis.conditional, ptc: ptc.conditional },
 }
-const target = process.argv[2] ?? new URL('../tests/fixtures/official-preset-rows.0.2.3-alpha.4.json', import.meta.url).pathname
+const target = process.argv[2] ?? new URL(`../tests/fixtures/official-preset-rows.${runtime}.json`, import.meta.url).pathname
 writeFileSync(target, JSON.stringify(out, null, 2) + '\n')
-console.log('wrote', target, '| cordis rows', out.cordis.length, '| ptc rows', out.ptc.length,
+console.log('wrote', target, '| runtime', runtime, '| cordis rows', out.cordis.length, '| ptc rows', out.ptc.length,
   '| conditional disabled', out.conditionalDisabled.cordis.length + out.conditionalDisabled.ptc.length)
