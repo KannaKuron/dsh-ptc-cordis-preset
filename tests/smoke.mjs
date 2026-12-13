@@ -1385,7 +1385,7 @@ test('v0.31.0: apply() selects the modern row generation on a 0.3.0-rc.1 baseUrl
     assert.ok(capability, 'the peer capability is published')
     assert.equal(capability[1].pythonRuntime, false, 'rc.1 has no Python backend: intent is forced off')
     assert.equal(capability[1].pythonBackend, 'node')
-    assert.match(capability[1].pythonIssue, /removed the experimental Python PTC backend/)
+    assert.match(capability[1].pythonIssue, /does not provide the experimental Python PTC backend/)
     assert.equal(_internal.readRuntimeSnapshot(join(dir, 'ptc-cordis-runtime.json')).pythonRuntime, false, 'no ON snapshot may survive on rc.1')
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME

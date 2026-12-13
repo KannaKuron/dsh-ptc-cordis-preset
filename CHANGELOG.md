@@ -5,6 +5,15 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.31.1 — 2026-12-14
+
+**类型**:docs(文档与注释整理,无功能改动)
+
+- **README / README_EN**:preset 列表补齐 0.3.0 代的 chat;工具面只列只读的 cordis_inspect;创作指导归属随行技能;Python 后端按宿主代表述;dsh-ops 接入只写当前单行契约;信任边界与残留目录清理按当前行为描述。
+- **AGENTS.md**:双代基线、宿主代探测、组合对齐、翻转顺序、验证清单全部改为当前事实;新增注释纪律——源码注释只写当前行为与契约,版本演进、旧版对比与事故复盘写 CHANGELOG。
+- **源码注释**:src/index.js、src/composition.js、src/client.js、src/runtime.js、src/python-probe.js 与 cordis.patch.yml 去掉版本标签、旧版对比与事故叙事,只保留当前双代行集、宿主代探测与 Python 后端契约。逻辑零改动;仅同步修正注释对应的 capability.pythonIssue 文案与测试断言。
+- **验证**:`npm test` 59/59 pass;`git diff --check` 通过。纯文档与注释改动,未重跑隔离实例真机验证。
+
 ## v0.31.0 — 2026-12-13
 
 **类型**:breaking(feat:一份发布同时兼容 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主代)

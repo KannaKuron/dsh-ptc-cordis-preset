@@ -9,14 +9,13 @@
  * open; no official disclosure component — the ui-primitives entry reachable
  * from the restricted require does not expose one):
  *   - 「Preset capabilities」:
- *     · pythonRuntime (v0.15.0): run_code's backend — experimental CPython
- *       vs the official Node/TypeScript one. (The original workflow knob was
- *       retired in v0.20.0: the composition never offers the workflow tool,
- *       matching the official ptc preset.)
+ *     · pythonRuntime: run_code's backend — experimental CPython vs the
+ *       official Node/TypeScript one. The composition never offers the workflow
+ *       tool, matching the official ptc preset.
  *   - 「Plugin cooperation」: the dedupe switch mirrored from
  *     dsh-gitbash-shell's own row (only rendered while the peer is present).
- * The Host half watches the same namespace and re-materializes LIVE on flip;
- * this bundle only renders and writes.
+ * The Host half watches the same namespace and re-registers the preset LIVE on
+ * flip; this bundle only renders and writes.
  *
  * SLOT REGISTRATION CONTRACT (the dsh-agent-lang / dsh-better-workspace
  * pattern, verified live): arbitrary objects do NOT reach the component
@@ -52,8 +51,8 @@ window.__ModuleLoader__.load({
 		var TAG = "[dsh-ptc-cordis-preset]";
 		var NS = "ptc-cordis";
 		var DICT_NS = "ptcCordis";
-		/* The dedupe switch lives on dsh-gitbash-shell's OWN profile entry
-		   (v0.14.0): one state, two cards. Their card renders it from their row
+		/* The dedupe switch lives on dsh-gitbash-shell's OWN profile entry:
+		   one state, two cards. Their card renders it from their row
 		   Config, this card binds the same entry through configForms and writes
 		   the same field, so the two are never two copies. */
 		var PEER_NS = "gitbash-shell";
@@ -586,13 +585,13 @@ window.__ModuleLoader__.load({
 
 			var scope = props.scope;
 
-			/* The dedupe switch is dsh-gitbash-shell's OWN row setting (v0.14.0):
-			   this card binds THAT entry through configForms and renders it here,
-			   so the two cards share one state instead of mirroring two copies
-			   (their card writes the same field, the shared mirror pushes it back
-			   through subscribe). Absent — and therefore not drawn — on old hosts
-			   (no configForms), while the peer is not installed, or before the
-			   peer's row reaches the mirror. */
+			/* The dedupe switch is dsh-gitbash-shell's OWN row setting: this card
+			   binds THAT entry through configForms and renders it here, so the two
+			   cards share one state instead of mirroring two copies (their card
+			   writes the same field, the shared mirror pushes it back through
+			   subscribe). Absent — and therefore not drawn — when configForms is
+			   unavailable, while the peer is not installed, or before the peer's
+			   row reaches the mirror. */
 			var peerState = useState(null);
 			var peer = peerState[0];
 			var setPeer = peerState[1];
@@ -612,12 +611,11 @@ window.__ModuleLoader__.load({
 				return typeof unsubscribe === "function" ? unsubscribe : undefined;
 			}, []);
 
-			/* The foldable sections, v0.38.4-style and HAND-DRAWN: the official
-			   disclosure component was never reachable through this bundle's
-			   restricted ui-primitives require (the icon lookup there comes back
-			   null), and every attempt silently degraded to a flat title pile on
-			   the real machine — the dsh-gitbash-shell v0.38.4 lesson. Fold state
-			   is one plain object; every section starts collapsed. */
+			/* The foldable sections are HAND-DRAWN: the official disclosure
+			   component is not reachable through this bundle's restricted
+			   ui-primitives require (the icon lookup there comes back null), and
+			   an official substitute would silently degrade to a flat title pile.
+			   Fold state is one plain object; every section starts collapsed. */
 			var foldsState = useState({});
 			var folds = foldsState[0];
 			var setFolds = foldsState[1];
@@ -629,7 +627,7 @@ window.__ModuleLoader__.load({
 
 			if (snap.status !== "ready") return null;
 
-			/* The experimental Python backend switch (v0.15.0). The value lives on
+			/* The experimental Python backend switch. The value lives on
 			   THIS row's Config; the host half mirrors it into the boot snapshot the
 			   bundle patch reads, so flipping it decides which PTC provider row dsh
 			   mounts on the NEXT start. The peer card (dsh-gitbash-shell) reads and
@@ -680,9 +678,8 @@ window.__ModuleLoader__.load({
 			/* One collapsible section, drawn by hand: the header row stays visible
 			   at all times, the body mounts only while open. No external component
 			   — the ui-primitives entry this bundle can require does not expose a
-			   disclosure (icon lookups return null there), so anything official
-			   would silently degrade to a flat pile (the dsh-gitbash-shell v0.38.4
-			   lesson). */
+			   disclosure (icon lookups return null there), so an official
+			   substitute would silently degrade to a flat pile. */
 			function fold(titleKey) {
 				var body = [];
 				for (var i = 1; i < arguments.length; i++) body.push(arguments[i]);
@@ -817,8 +814,8 @@ window.__ModuleLoader__.load({
 			function registerCards() {
 				if (cardsRegistered || !scope) return;
 				cardsRegistered = true;
-					// Guarded two-stage registration (the 0.10.3 lesson: slots.inject(hole, cb)
-					// is slots.inject(hole, callback) whose body RETURNS slots.register).
+					// Guarded two-stage registration: slots.inject(hole, cb) is
+					// slots.inject(hole, callback) whose body RETURNS slots.register.
 					try {
 						var slots = ctx.slots;
 						if (!slots || typeof slots.register !== "function" || typeof slots.inject !== "function") {

@@ -1,5 +1,5 @@
 /**
- * dsh-ptc-cordis-preset/runtime — the host-plane PTC runtime row (v0.15.0).
+ * dsh-ptc-cordis-preset/runtime — the host-plane PTC runtime row.
  *
  * WHY THIS MODULE EXISTS. The experimental CPython PTC backend cannot be
  * swapped in from an agent-preset composition: preset rows mount into their
@@ -19,10 +19,9 @@
  * package's own dependency tree (declared as an optionalDependency, so a
  * profile that installs this plugin carries it with no second install step),
  * DISCOVERS a CPython >= 3.10 interpreter, and mounts the backend with that
- * absolute path in `pythonBin` — the provider's own `'python3'` default is
- * 3.9.6 on this machine's `/usr/bin` and would be rejected at load, so the
- * discovery result must be handed over explicitly (`src/python-probe.js`
- * documents the measurement).
+ * absolute path in `pythonBin` — the provider's own `'python3'` default can be
+ * too old and would be rejected at load, so the discovered path is handed over
+ * explicitly (`src/python-probe.js`).
  *
  * FAIL-SAFE CONTRACT (the whole point of this row being conditional):
  *   * the patch only enables this row when the host half wrote a snapshot

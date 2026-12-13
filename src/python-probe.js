@@ -1,7 +1,7 @@
 /**
  * Interpreter + package discovery for the experimental Python PTC backend.
  *
- * WHY THIS IS AN EXPLICIT CONTRACT (lead's live measurement, 2026-09-25):
+ * WHY THIS IS AN EXPLICIT CONTRACT:
  * the experimental backend requires CPython >= 3.10 and refuses to load
  * otherwise (`packages/experimental/ptc-runtime-python/src/index.ts`, load-time
  * version probe). On this device `/usr/bin/python3` is 3.9.6 — which is
@@ -150,7 +150,7 @@ export function discoverPython({ explicit, platform, env, home, probe } = {}) {
   const candidates = pythonCandidates({ explicit, platform, env, home })
   const attempts = []
   const run = probe ?? ((bin) => probeInterpreter(bin))
-  // An explicit pythonBin is a USER DECISION (v0.15.2): when it does not work
+  // An explicit pythonBin is a USER DECISION: when it does not work
   // the switch must fail loud with that interpreter named, never silently swap
   // in a different one — the user would otherwise believe their choice runs.
   if (typeof explicit === 'string' && explicit.trim() !== '') {

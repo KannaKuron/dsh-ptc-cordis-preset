@@ -5,28 +5,28 @@
  * `standard`, `ptc` (PTC mode — the standard agent with its tools presented
  * through the Code Mode SDK), `minimal`, and `cordis` (Creation mode — the
  * standard agent plus the self-referential Cordis toolset and preset-authoring
- * guidance). Creation mode is based on standard; this plugin contributes the
- * missing fourth combination: PTC mode PLUS the Creation-mode additions.
+ * guidance); the 0.3.0 generation also ships `chat`. Creation mode is based on
+ * standard; this plugin contributes the missing combination: PTC mode PLUS the
+ * Creation-mode additions.
  *
- * HOW (declarative, dsh >= 0.2.2-rc.1): directory presets are gone — the preset is
- * a definition registered through `ctx.agentPresets.register()` whose rows
- * come from src/composition.js (the committed, reviewable data: the shipped
- * `ptc` preset rows plus the `cordis` persona / `tool-cordis` row / skill
- * config). The rows follow the PROBED host generation (v0.31.0: see
- * {@link probeHostEra}) — 'legacy' 0.2.2-rc.5 rows vs 'modern' 0.3.0-rc.1
- * rows, both locked by committed fixtures. Progressive skills resolve live
+ * HOW: the preset is a definition registered through
+ * `ctx.agentPresets.register()` whose rows come from src/composition.js (the
+ * committed, reviewable data: the shipped `ptc` preset rows plus the `cordis`
+ * persona / `tool-cordis` row / skill config). The rows follow the PROBED host
+ * generation (see {@link probeHostEra}): legacy (0.2.2 line) or modern (0.3.0
+ * line), each locked by a committed fixture. Progressive skills resolve live
  * beside @deepseek-ai/dsh-agent-preset, so preset-authoring guidance tracks
  * the deployment instead of a frozen snapshot. The registration re-runs when
  * the pythonRuntime knob flips (loader/volatile-update on this row); new
  * sessions pick it up immediately, sessions pinned to the preset keep their
- * revision until recomposed. On the 0.3.0-rc.1 generation the experimental
- * Python PTC backend no longer exists, so the knob is forced OFF there and
- * the boot snapshot is cleared (see runDeclarativeEra).
+ * revision until recomposed. The 0.3.0 line does not provide the experimental
+ * Python PTC backend, so the knob is forced OFF there and the boot snapshot is
+ * cleared (see runDeclarativeEra).
  *
- * On startup the plugin also cleans up the directory tree OLD versions of
- * this plugin materialized under ~/.dsh/.agent-presets/ptc-cordis — only
- * when the marker proves it untouched (user-modified / foreign trees are
- * left alone and reported; this host ignores them).
+ * On startup the plugin also cleans up a materialized preset tree under
+ * ~/.dsh/.agent-presets/ptc-cordis when the marker proves it untouched
+ * (user-modified / foreign trees are left alone and reported; this host
+ * ignores them).
  */
 import { createHash } from 'node:crypto'
 import {
@@ -47,18 +47,16 @@ import { snapshotPath } from './snapshot-path.js'
 import { PYTHON_GUIDANCE, PYTHON_MIN_VERSION, PYTHON_RUNTIME_PACKAGE, discoverPython, resolvePythonPackage } from './python-probe.js'
 
 /**
- * The schemastery module, resolved LAZILY (v0.13.2): `@deepseek-ai/schemastery`
- * is a PEER — plain Node cannot resolve it from this package, only the host's
- * own resolution (the profile shared fallback) supplies it. A deployment whose
- * fallback lacks it used to fail the *static* import at the top of this file,
- * and the Loader treats a failed plugin import as a non-fatal skip
+ * The schemastery module, resolved LAZILY: `@deepseek-ai/schemastery` is a
+ * PEER — plain Node cannot resolve it from this package, only the host's own
+ * resolution (the profile shared fallback) supplies it. The Loader treats a
+ * failed plugin import as a non-fatal skip
  * (`vendor/loader/src/config/entry.ts` `_init()`: logger.error + return, no
- * fiber) — the row then silently never mounted, which for THIS plugin means
- * the preset is never registered at all (no host half, no `dsh.client` scan,
- * no client bundle) while every host log stays green. Same all-green failure
- * class as dsh-better-workspace issue #9; verified with a fixture plugin whose
- * only difference was the static peer import. Deferring the import hides the
- * schema where the module is absent instead of killing the row.
+ * fiber), so a deployment whose fallback lacks it would silently never mount
+ * the row — and for THIS plugin that means the preset is never registered at
+ * all (no host half, no `dsh.client` scan, no client bundle) while every host
+ * log stays green. Deferring the import hides the schema where the module is
+ * absent instead of killing the row.
  */
 let Schema = null
 try {
@@ -84,17 +82,17 @@ const MANAGED_BY = 'dsh-ptc-cordis-preset'
 const MARKER_FILE = '.plugin-managed.json'
 
 /**
- * Cooperation service this plugin publishes for dsh-gitbash-shell (v0.14.0,
- * their issue #7): the peer registers its own `创造模式 · Git Bash` variant by
- * default, which duplicates THIS preset once this one is materialized against
- * Git Bash. The peer's `suppressPeerCordis` switch (default OFF) drops that
- * variant while this service reports `gitBashActive: true`; the service is the
- * only place that answer exists, and it lands independent of row order.
+ * Cooperation service this plugin publishes for dsh-gitbash-shell: the peer
+ * registers its own `创造模式 · Git Bash` variant by default, which duplicates
+ * THIS preset when both are active. The peer's `suppressPeerCordis` switch
+ * (default OFF) drops that variant while this service reports
+ * `gitBashActive: true`; the service is the only place that answer exists, and
+ * it lands independent of row order.
  */
 export const COVERAGE_CAPABILITY = 'ptcCordisPreset'
 
 /**
- * Experimental Python PTC backend (v0.15.0), DEFAULT OFF. The authoritative
+ * Experimental Python PTC backend, DEFAULT OFF. The authoritative
  * value is this row's Config field `pythonRuntime`; the host half mirrors it
  * into a JSON snapshot the bundle patch reads at boot (`cordis.patch.yml`),
  * because a loader `!!js` expression cannot see a Config value — see the
@@ -106,17 +104,17 @@ const DEFAULT_PYTHON_RUNTIME = false
 const RUNTIME_SNAPSHOT_FILE = 'ptc-cordis-runtime.json'
 
 /**
- * Row Config = the settings surface on dsh >= 0.2.2 (values persist under the
- * row id; the patch row id is 'ptc-cordis'). Absent (undefined) when
+ * Row Config = the settings surface (values persist under the row id; the
+ * patch row id is 'ptc-cordis'). Absent (undefined) when
  * schemastery is unresolvable: cordis then passes the row config through
  * unvalidated instead of the whole row disappearing.
  */
 export const Config = Schema === null ? undefined : Schema.object({
-  // v0.20.0: the workflow knob is retired — the composition no longer offers
-  // the workflow tool on any side, matching the official ptc patch. Stale
-  // workflow values in old settings snapshots are simply ignored.
+  // The composition never offers the workflow tool on any side, matching the
+  // official ptc patch; stale workflow values in settings snapshots are
+  // ignored.
   pythonRuntime: Schema.boolean().default(DEFAULT_PYTHON_RUNTIME).volatile(),
-  // Explicit interpreter override (v0.15.1): the field the probe chain reads
+  // Explicit interpreter override: the field the probe chain reads
   // first, and the only way to point a GUI-launched profile at a >= 3.10 python
   // when PATH hides every candidate. Empty = discovery only.
   pythonBin: Schema.string().default("").volatile(),
@@ -127,7 +125,7 @@ export function valueOf(value) {
   return value && typeof value.get === 'function' ? value.get() : value
 }
 
-// ── experimental Python PTC runtime switch (v0.15.0) ────────────────────────
+// ── experimental Python PTC runtime switch ───────────────────────────────────
 //
 // The switch cannot be applied by this plugin's own row: the base bundle owns
 // the `ptc-runtime` row and a preset composition cannot reach it (see
@@ -266,7 +264,7 @@ export async function syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn, probe 
     pythonBin: interpreter.bin,
     version: Array.isArray(interpreter.version) ? interpreter.version.join('.') : undefined,
   }
-  // Do NOT rewrite an equivalent snapshot (v0.15.1): `disabled` is re-evaluated
+  // Do NOT rewrite an equivalent snapshot: `disabled` is re-evaluated
   // on every access (vendor/loader/src/config/entry.ts:74) and the boot guard
   // treats a snapshot written during THIS boot as not yet in effect, so bumping
   // updatedAt on every start would flip the guard mid-boot and leave rows that
@@ -354,17 +352,16 @@ function classify(target) {
 // The host-plane runner's inspect registry is a process-global singleton and
 // its `register` THROWS on a duplicate provider id. `dsh-tool-cordis`
 // registers the same provider ids from every preset that mounts it, so a
-// process hosting both the built-in Creation mode and ptc-cordis failed the
-// SECOND mount ("Host Cordis inspect provider "Service" is already
-// registered") — and the only alternative shape (a realm-private runner,
-// v0.2.0) severed the browser bridge, because the browser half injects
-// `remote.dynamicCordisRunner`, which resolves solely the host-plane
-// instance. Two registrants of the SAME package produce identical manifests,
-// so replacing the stored entry instead of throwing is behaviorally a no-op
-// for consumers, and the identity-guarded disposer keeps teardown consistent.
-// With this, both presets share the one host runner — exactly its designed
-// multi-session usage — and approvals, client providers, client activation,
-// and dynamic tools all stay on the real bridge (verified live, 2026-08).
+// process hosting both the built-in Creation mode and ptc-cordis needs the
+// SECOND mount to succeed. Two registrants of the SAME package produce
+// identical manifests, so replacing the stored entry instead of throwing is
+// behaviorally a no-op for consumers, and the identity-guarded disposer keeps
+// teardown consistent. A realm-private runner would sever the browser bridge,
+// because the browser half injects `remote.dynamicCordisRunner`, which
+// resolves solely the host-plane instance. With this shim both presets share
+// the one host runner — exactly its designed multi-session usage — and
+// approvals, client providers, client activation, and dynamic tools all stay
+// on the real bridge.
 
 const SHIM_FLAG = '__ptcCordisRegisterShim'
 
@@ -427,33 +424,30 @@ async function detectGitBash(ctx, timeoutMs = 1000, intervalMs = 25) {
 }
 
 /**
- * Detect a mounted, enabled dsh-ops 0.5.0 stack. 0.5.0 ships exactly ONE
- * bundle row (`id`/`name` = `dsh-ops`) through `cordis.patch.yml`; the old
- * component and `dsh-ops-mode-*` rows are gone and are deliberately ignored
- * here. The row lives in the same loader registry every preset row mounts
- * from, so it is readable here without any dsh-ops contract — the same way
- * dsh-ops itself reads the `pwsh-sandbox` row.
+ * Detect a mounted, enabled dsh-ops stack. It ships exactly ONE bundle row
+ * (`id`/`name` = `dsh-ops`) through `cordis.patch.yml`; component and
+ * `dsh-ops-mode-*` rows are deliberately ignored here. The row lives in the
+ * same loader registry every preset row mounts from, so it is readable here
+ * without any dsh-ops contract — the same way dsh-ops itself reads the
+ * `pwsh-sandbox` row.
  *
  * Presence has two effects in this plugin: the official `tool-pwsh` row is
  * kept (the shared shell story), and `pluginsFor` mounts the public
  * `dsh-ops/integration` entry so this preset actually receives the ops PTC
- * tools. dsh-ops 0.5.0 leaves unlisted custom presets alone by design.
+ * tools. dsh-ops leaves unlisted custom presets alone by design.
  *
- * Any failure degrades to `{ present: false }` — the composition then keeps
- * the v0.25.0 behavior, never rejects the mount.
+ * Any failure degrades to `{ present: false }` — the composition never rejects
+ * the mount.
  * @param {object} ctx - the plugin's mounting context.
- * @returns {Promise<{present: boolean}>} whether the dsh-ops 0.5.0 row is
- *   mounted and enabled.
+ * @returns {Promise<{present: boolean}>} whether the dsh-ops row is mounted and
+ *   enabled.
  */
 export async function detectOpsPresence(ctx) {
   try {
     let present = false
-    // v0.21.2 fix: `ctx.inject` starts a FIBER — the callback runs once the
-    // 'loader' dependency is ready, i.e. after this function returns. The old
-    // synchronous body registered the fiber and returned `present` immediately,
-    // so it ALWAYS answered false (v0.20.0 regression, dsh-ops installed or
-    // not). Awaiting the fiber restores the documented semantics: the value is
-    // settled before the composition is assembled.
+    // `ctx.inject` starts a FIBER — the callback runs once the 'loader'
+    // dependency is ready, i.e. after this function returns; awaiting the fiber
+    // settles the value before the composition is assembled.
     await ctx.inject(['loader'], loaderCtx => {
       for (const entry of loaderCtx.get('loader')?.entries?.() ?? []) {
         const options = entry?.options
@@ -468,12 +462,11 @@ export async function detectOpsPresence(ctx) {
 }
 
 /**
- * The FULL capability behind {@link detectGitBash} (v0.17.3). The peer's
- * `inlinePatched` flag (dsh-gitbash-shell v0.35.1+) means its inline tool
- * patch gives EVERY official preset Git Bash, so the roster suffix
- * `· Git Bash` no longer distinguishes anything and `presetMetaFor` must
- * return the plain name. Older peers lack the flag — the v0.14.0 wording
- * stands.
+ * The FULL capability behind {@link detectGitBash}. The peer's
+ * `inlinePatched` flag means its inline tool patch gives EVERY official preset
+ * Git Bash, so the roster suffix `· Git Bash` would not distinguish anything
+ * and `presetMetaFor` returns the plain name. A peer without the flag keeps
+ * the suffix.
  * @returns Promise<object|undefined> the live capability, or undefined when absent.
  */
 async function detectGitBashCapability(ctx, timeoutMs = 1000, intervalMs = 25) {
@@ -499,7 +492,7 @@ async function detectGitBashCapability(ctx, timeoutMs = 1000, intervalMs = 25) {
 
 /**
  * Publish the cooperation capability dsh-gitbash-shell reads before serving
- * its own `cordis · Git Bash` variant (their issue #7). The Git Bash probe
+ * its own `cordis · Git Bash` variant. The Git Bash probe
  * runs FIRST so the published answer is final: the peer reacts to the service
  * appearing, so a value that flipped afterwards would be missed. Fire and
  * forget — a host without the peer pays one bounded probe at boot, never a
@@ -511,9 +504,9 @@ async function publishPresetCoverage(ctx, pythonRuntimeOn = DEFAULT_PYTHON_RUNTI
   try {
     const gitBashCapability = await detectGitBashCapability(ctx)
     const gitBashActive = gitBashCapability?.active === true
-    // Additive (v0.17.3): forwarded from the peer's `inlinePatched` so the
-    // registration path can drop the roster suffix while every official
-    // preset already runs Git Bash.
+    // Additive: forwarded from the peer's `inlinePatched` so the registration
+    // path can drop the roster suffix while every official preset already runs
+    // Git Bash.
     const inlinePatched = gitBashCapability?.inlinePatched === true
     // One mutable object: the peer (dsh-gitbash-shell) reads this capability as
     // the signal for both the Git Bash side and the Python backend, and the
@@ -530,11 +523,11 @@ async function publishPresetCoverage(ctx, pythonRuntimeOn = DEFAULT_PYTHON_RUNTI
   }
 }
 
-// ── declarative registration (dsh >= 0.2.2-rc.1) ─────────────────────────────
+// ── declarative registration ────────────────────────────────────────────────
 //
-// A preset is a definition registered through agentPresets.register(); the
-// directory materializer is gone. The cleanup below only removes the tree
-// that pre-v0.25 versions of this plugin materialized for user data migration.
+// A preset is a definition registered through agentPresets.register(); this
+// plugin writes no directory preset. The cleanup below only removes a
+// materialized preset tree that the marker proves untouched.
 
 /** Resolve the progressive-skills dir beside @deepseek-ai/dsh-agent-preset. */
 async function resolveSkillsDir() {
@@ -549,10 +542,9 @@ async function resolveSkillsDir() {
 }
 
 /**
- * The legacy preset root on a register()-capable host, best effort: the
- * roster no longer exposes roots, so this resolves DSH_HOME the way the
- * shipped home-paths helper does and falls back to ~/.dsh. Only used to
- * clean up the directory tree THIS plugin materialized on older hosts.
+ * The preset root used by the cleanup, best effort: the roster does not expose
+ * roots, so this resolves DSH_HOME the way the shipped home-paths helper does
+ * and falls back to ~/.dsh.
  */
 function legacyPresetRoot() {
   try {
@@ -565,10 +557,9 @@ function legacyPresetRoot() {
 }
 
 /**
- * Remove the stale materialized tree a previous (pre-0.1.7-host) version of
- * this plugin left behind, when it is still byte-identical to what we wrote
- * (the marker is the judge). User-modified and foreign trees stay untouched,
- * exactly like the materializer's own ownership rules.
+ * Remove a materialized preset tree when it is still byte-identical to what
+ * this plugin wrote (the marker is the judge). User-modified and foreign trees
+ * stay untouched.
  */
 function cleanupLegacyTree() {
   const root = legacyPresetRoot()
@@ -578,7 +569,7 @@ function cleanupLegacyTree() {
   if (state === 'unmodified') {
     try {
       rmSync(target, { recursive: true, force: true })
-      console.log(TAG + ' removed the stale materialized preset at ' + target + ' (directory presets are no longer read on this host; the declarative registration replaces it)')
+      console.log(TAG + ' removed the stale materialized preset at ' + target + ' (this host reads registered presets only)')
     } catch (error) {
       console.log(TAG + ' stale preset cleanup failed: ' + (error && error.message ? error.message : error))
     }
@@ -590,20 +581,18 @@ function cleanupLegacyTree() {
 /**
  * Probe the host preset deltas for the composition.
  *
- * `timeContext` / `toolSchedule` / `pluginMarket` are the 0.2.1 rows: alpha.1
- * added a `time-context` row (durable clock readings) and a `tool-schedule`
- * row (the reminder tools) to every full-tool official preset, alpha.3
- * REMOVED the subagent schedule_* toolFilter deny, and alpha.4 appended a
- * `tool-plugin-market` row after `tool-plugin-manager`.
+ * `timeContext` / `toolSchedule` / `pluginMarket` gate official rows:
+ * `time-context` (durable clock readings), `tool-schedule` (the reminder
+ * tools), and `tool-plugin-market` (mounted after `tool-plugin-manager`; the
+ * subagent row carries no `schedule_*` filter).
  *
- * `executorPlugin` marks the 0.2.2-alpha.2 tool-execution architecture: the
- * packages tool-executor-native/-ptc exist, PTC mounts the executor row
- * instead of the deprecated presentation selector, the subagent config
- * renamed `modelSelectionSettings` to `modelSelection` + opt-in
- * `modelDiscovery`, and list-agents folded into the control row.
- * `profileContext` is the host fact the manager/market rows gate on since
- * alpha.2 (`!!js "!ctx.get('profileContext')"`) — computed from the live
- * service, not the package set.
+ * `executorPlugin` marks the executor tool-execution architecture: the
+ * `tool-executor-native` / `tool-executor-ptc` packages exist, PTC mounts the
+ * executor row, the subagent config uses `modelSelection` + opt-in
+ * `modelDiscovery`, and list-agents is part of the control row.
+ * `profileContext` is the host fact the manager/market rows gate on
+ * (`!!js "!ctx.get('profileContext')"`) — computed from the live service, not
+ * the package set.
  *
  * A preset row whose package is absent rejects the WHOLE mount, so the rows
  * ride this probe: each is added only when its package resolves from the
@@ -613,11 +602,10 @@ function cleanupLegacyTree() {
  * Probed once per boot; the profile's package set does not change under a
  * running host.
  *
- * v0.31.0: the office probe is generation-specific — 0.3.0-rc.1 renamed the
- * package to `@deepseek-ai/dsh-tool-document`, while the 0.2.2 line only
- * ever shipped `@deepseek-ai/dsh-tool-office`. The caller passes the era
- * from {@link probeHostEra} so the probe and the composition can never
- * disagree.
+ * The office probe is generation-specific: the 0.3.0 line uses
+ * `@deepseek-ai/dsh-tool-document`, the 0.2.2 line uses
+ * `@deepseek-ai/dsh-tool-office`. The caller passes the era from
+ * {@link probeHostEra} so the probe and the composition can never disagree.
  * @param {object} ctx - cordis context (any fiber of the running host).
  * @param {Function} [resolve] - predicate override for tests; receives a
  *   package specifier, resolves like `require.resolve`, returns boolean.
@@ -658,24 +646,20 @@ export async function probeHostExtras(ctx, resolve, era = 'legacy') {
 }
 
 /**
- * Which preset-row generation this host ships (v0.31.0). The SAME plugin must
- * register a mountable composition on BOTH supported lines:
+ * Which preset-row generation this host ships. The SAME plugin must register
+ * a mountable composition on BOTH supported lines:
  *
- *   - 'legacy' — dsh 0.2.2-rc.5: the preset-scoped PTC executor package is
+ *   - 'legacy' — 0.2.2 line: the preset-scoped PTC executor package is
  *     `@deepseek-ai/dsh-tool-executor-ptc`;
- *   - 'modern' — dsh 0.3.0-rc.1: it was renamed to
- *     `@deepseek-ai/dsh-tool-registry-ptc` (and tool-office to
- *     tool-document, tool-fs lost applyPatch, tool-skill gained
- *     excludedSkills).
+ *   - 'modern' — 0.3.0 line: `@deepseek-ai/dsh-tool-registry-ptc`, plus
+ *     `tool-document`, a bare `tool-fs` (no applyPatch config), and
+ *     `tool-skill.excludedSkills`.
  *
  * A preset row whose package does not resolve rejects the WHOLE mount, so the
  * generation must be decided BEFORE pluginsFor runs. Both PTC executor
  * packages are host-plane packages on exactly one line each, which makes them
- * the cleanest probe: 0.2.3-alpha.2 (executor) reads 'legacy', 0.2.3-alpha.3+ /
- * 0.3.0-rc.1 (registry) read 'modern'. When neither resolves (an exotic or
- * broken deployment) the answer is 'legacy' — the shipped behavior before this
- * probe existed — and the mount either works as before or fails exactly as it
- * used to.
+ * the cleanest probe. When neither resolves (an exotic or broken deployment)
+ * the answer is 'legacy' and the mount behaves as it would without the probe.
  * @param {object} ctx - cordis context (any fiber of the running host).
  * @param {Function} [resolve] - predicate override for tests; receives a
  *   package specifier, resolves like `require.resolve`, returns boolean.
@@ -715,14 +699,13 @@ function safe(ok, specifier) {
 }
 
 /**
- * The declarative era's registration core: compose the definition and
- * register it, returning the unregister function.
- * New sessions pick the roster entry up immediately; sessions pinned to the
- * preset keep their revision until recomposed.
+ * The registration core: compose the definition and register it, returning
+ * the unregister function. New sessions pick the roster entry up immediately;
+ * sessions pinned to the preset keep their revision until recomposed.
  *
- * The display fields follow the Git Bash side (v0.14.0, issue #1): a
- * Git Bash-active preset says so in the roster, exactly like
- * dsh-gitbash-shell's own 「· Git Bash」 variants.
+ * The display fields follow the Git Bash side: a Git Bash-active preset says
+ * so in the roster, exactly like dsh-gitbash-shell's own 「· Git Bash」
+ * variants.
  */
 async function registerPreset(ctx, { gitBashActive, inlinePatched, skillsDir, hostExtras = {}, opsPresent = false, peerPwshTool = false, era = 'legacy' }) {
   const meta = presetMetaFor(gitBashActive, inlinePatched)
@@ -737,23 +720,22 @@ async function registerPreset(ctx, { gitBashActive, inlinePatched, skillsDir, ho
 }
 
 /**
- * Declarative-era wiring: register once at startup, re-register when the
+ * Registration wiring: register once at startup, re-register when the
  * pythonRuntime knob flips (a volatile Config edit on this row — the profile
  * patch write lands as a loader/volatile-update event on this fiber), and keep
  * exactly one registration alive for the plugin's lifetime.
  *
- * The authoritative Python value still only takes effect after a restart (the
- * bundle patch is evaluated at boot), so this pass rewrites the snapshot for
- * the next boot and reports what it did. The workflow knob retired in v0.20.0:
- * the composition is side-fixed and only the Python flip re-registers it.
+ * The authoritative Python value takes effect after a restart (the bundle
+ * patch is evaluated at boot), so this pass rewrites the snapshot for the next
+ * boot and reports what it did. The composition is side-fixed and only the
+ * Python flip re-registers it.
  */
 async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
   cleanupLegacyTree()
 
-  // Full capability (v0.20.1): beyond `active` we read the peer's additive
-  // `pwshToolEnabled` (dsh-gitbash-shell v0.40.3+) — the masking layer's own
-  // verdict. Older peers omit the field; `=== true` degrades to false and
-  // the composition keeps the v0.20.0 behavior.
+  // Beyond `active` we read the peer's additive `pwshToolEnabled` — the
+  // masking layer's own verdict. A peer that omits the field reads false and
+  // the composition applies its default.
   const peerGitBash = await detectGitBashCapability(ctx)
   const gitBashActive = peerGitBash?.active === true
   const peerPwshTool = peerGitBash?.pwshToolEnabled === true
@@ -762,27 +744,26 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
   // Boot-once probe (same lifecycle as hostExtras): the bundle patch rows are
   // in the loader by plugin-mount time, and a plugin install/uninstall
   // restarts the host anyway, so there is no live path that would stale it.
-  // v0.21.2: await — the probe is fiber-backed (see detectOpsPresence).
+  // await — the probe is fiber-backed (see detectOpsPresence).
   const opsProbe = await detectOpsPresence(ctx)
   const opsPresent = opsProbe.present
   const pythonIntent = pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined)
-  // v0.31.0: 0.3.0-rc.1 removed the experimental Python PTC backend package
-  // (and the base bundle row it swapped). No row can select it there, so the
-  // switch is forced OFF and the boot snapshot cleared: a profile that ran
-  // rc.5 with the switch ON must not carry an ON snapshot into a host that
-  // would then try to drop the official Node runtime row. The rows of THIS
-  // boot are the modern ones regardless — see pluginsFor.
+  // The 0.3.0 line does not ship the experimental Python PTC backend package
+  // (or the base bundle row it swapped). No row can select it there, so the
+  // switch is forced OFF and the boot snapshot cleared: an ON snapshot carried
+  // into that host would try to drop the official Node runtime row. The rows of
+  // THIS boot are the modern ones regardless — see pluginsFor.
   const pythonRuntimeOn = era === 'modern' ? false : pythonIntent
   const pythonSync = await syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn })
   const pythonEffective = era !== 'modern' && pythonRuntimeOn && pythonSync.applied
-  // pythonRuntime = USER INTENT on the 0.2.2 line (unchanged since v0.15.0;
-  // gitbash v0.26.0 already consumes it). 0.3.0-rc.1 has no backend to intend:
-  // reporting intent true there would make the peer wait for a restart that
-  // can never deliver Python, so the capability reads false plus an issue.
-  // pythonBackend = what actually runs NOW, which the peer v0.26.1 gates its
-  // workflow mutex on; pythonIssue is a read-only reason.
+  // pythonRuntime = USER INTENT on the 0.2.2 line; the peer consumes it. The
+  // 0.3.0 line has no backend to intend: reporting intent true there would
+  // make the peer wait for a restart that can never deliver Python, so the
+  // capability reads false plus an issue. pythonBackend = what actually runs
+  // NOW, which the peer gates its workflow mutex on; pythonIssue is a
+  // read-only reason.
   const pythonIssue = era === 'modern' && pythonIntent
-    ? 'this dsh line removed the experimental Python PTC backend — run_code uses the official Node backend'
+    ? 'this dsh line does not provide the experimental Python PTC backend — run_code uses the official Node backend'
     : (pythonSync.reason ?? '')
   if (coverage) coverage.pythonRuntime = era === 'modern' ? false : pythonRuntimeOn
   if (coverage) coverage.pythonIssue = pythonIssue
@@ -791,7 +772,7 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
   // it the workflow capability for nothing.
   if (coverage) coverage.pythonBackend = pythonEffective ? 'python' : 'node'
   if (era === 'modern' && pythonIntent) {
-    console.log(TAG + ' pythonRuntime is ON but this dsh line (0.3.0-rc.1) removed the experimental Python PTC backend — the official Node backend stays in place and the stale switch is cleared in the boot snapshot')
+    console.log(TAG + ' pythonRuntime is ON but this dsh line does not provide the experimental Python PTC backend — the official Node backend stays in place and the stale switch is cleared in the boot snapshot')
   }
   let unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool, era })
   const probedRows = [
@@ -840,11 +821,9 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
         if (!changed) return
         // The registry rejects a duplicate id (agent-preset-registry throws on
         // any definition already present), so the live generation must be
-        // retired BEFORE the new composition mounts. v0.15.x mounted first and
-        // retired second: every flip threw "Duplicate agent preset: ptc-cordis"
-        // and silently kept the old composition (真机 0.1.7-rc.2 实证,2026-09-28).
-        // If the new mount fails, re-register the previous composition so the
-        // roster never loses the preset and the knob states stay truthful.
+        // retired BEFORE the new composition mounts. If the new mount fails,
+        // re-register the previous composition so the roster never loses the
+        // preset and the knob states stay truthful.
         const prev = { pythonEffective }
         const previous = unregister
         await previous()
@@ -868,18 +847,15 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
 
 export async function apply(ctx, config) {
   // The shim rides along every mount of this plugin — including the quiet
-  // startup path — and degrades silently to v0.3.0's bare behavior when the
-  // upstream shape is anything other than what we verified.
+  // startup path — and stays inert when the upstream shape is anything else.
   //
-  // INSTALL TIMING (0.6.3 fix): the host runner row activates AFTER this
-  // plugin's row, so the old one-shot `installRegisterShim(ctx.get('cordisInspect'))`
-  // sampled a service that was not provided yet, silently installed nothing,
-  // and every later mount of a second cordis-mode preset kept dying with
-  // `Host Cordis inspect provider "Service" is already registered` for the
-  // rest of the process (observed 2026-08: shim never wrapped in a real boot,
-  // collision still live even with no Creation session open). `ctx.inject`
-  // schedules the install for the moment the service actually appears —
-  // independent of row activation order, and still a no-op in a runner-less
+  // INSTALL TIMING: the host runner row activates AFTER this plugin's row, so
+  // a one-shot `installRegisterShim(ctx.get('cordisInspect'))` would sample a
+  // service that is not provided yet, silently install nothing, and leave
+  // every later mount of a second cordis-mode preset failing with
+  // `Host Cordis inspect provider "Service" is already registered`.
+  // `ctx.inject` schedules the install for the moment the service appears —
+  // independent of row activation order, and a no-op in a runner-less
   // deployment.
   try {
     ctx.inject(['cordisInspect'], (inspectCtx) => {
@@ -892,15 +868,15 @@ export async function apply(ctx, config) {
     console.log(`${TAG} inspect-registry shim wiring failed: ${error?.message ?? error}`)
   }
 
-  // ── cooperation capability for dsh-gitbash-shell (v0.14.0, their #7) ─────
-  // Published on BOTH host eras and before either branch below, so the peer's
-  // dedupe decision never depends on row activation order. The probe is
+  // ── cooperation capability for dsh-gitbash-shell ────────────────────────────
+  // Published on BOTH host generations and before either branch below, so the
+  // peer's dedupe decision never depends on row activation order. The probe is
   // bounded (1s); the promise is awaited only where the mutable capability
   // object is needed to carry a later pythonRuntime flip.
   //
-  // v0.31.0: probe the host generation FIRST — it decides both the row set
-  // AND whether the Python backend exists at all, so the capability published
-  // to the peer must already know the answer.
+  // Probe the host generation FIRST — it decides both the row set AND whether
+  // the Python backend exists at all, so the capability published to the peer
+  // must already know the answer.
   let era = 'legacy'
   try {
     era = await probeHostEra(ctx)
@@ -910,8 +886,8 @@ export async function apply(ctx, config) {
   const pythonIntent = pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined)
   const coveragePromise = publishPresetCoverage(ctx, era === 'modern' ? false : pythonIntent)
 
-  // The preset is registered through the dsh >= 0.2.2 declarative registry;
-  // there is no directory materializer any more.
+  // The preset is registered through the declarative registry; this plugin
+  // writes no directory preset.
   try {
     await runDeclarativeEra(ctx, config, await coveragePromise, era)
   } catch (error) {

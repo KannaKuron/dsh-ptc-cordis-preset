@@ -15,13 +15,12 @@
 # cordis.patch.yml, remove it before switching to the bundle channel to avoid
 # double-mounting.
 - insert:
-    # Row id 'ptc-cordis' (was 'ptc-cordis-preset' through v0.12.2): dsh
-    # >= 0.2.2-rc.1 keys a plugin's live Config form by the row id, so it
-    # matches the settings namespace string.
+    # Row id 'ptc-cordis': the host keys a plugin's live Config form by the
+    # row id, so it matches the settings namespace string.
     - id: ptc-cordis
       name: 'dsh-ptc-cordis-preset'
 
-# ── experimental Python PTC runtime (v0.15.0, DEFAULT OFF) ──────────────────
+# ── experimental Python PTC runtime (DEFAULT OFF) ───────────────────────────
 #
 # WHY HERE AND NOWHERE ELSE. The `ptc-runtime` row lives in the BASE bundle
 # (packages/bundle/base/cordis.patch.yml:389,
@@ -30,20 +29,20 @@
 # vendor/loader/src/config/tree.ts:13), and a preset row that publishes a
 # service into the root realm is rejected outright
 # (packages/preset/agent-preset-registry/src/mount.ts:267, "Preset services
-# require isolate realms"). Measured on rc.2: an `isolate`-realm provider DOES
-# coexist with the root one without a `ptcRuntime` registration clash, but the
-# consumer that matters — `packages/core/tools/src/index.ts:956,1046`,
-# `this.ctx.get('ptcRuntime')` from the ROOT `tools` row — only ever sees the
-# root realm. So the swap has to happen on the host plane, and this bundle
-# patch is the only layer this package owns there.
+# require isolate realms"). An `isolate`-realm provider DOES coexist with the
+# root one without a `ptcRuntime` registration clash, but the consumer that
+# matters — `packages/core/tools/src/index.ts:956,1046`,
+# `this.ctx.get('ptcRuntime')` from the ROOT `tools` row — only sees the root
+# realm. So the swap has to happen on the host plane, and this bundle patch is
+# the only layer this package owns there.
 #
 # Patch dialect facts this block relies on:
 #   * a patch entry's `name` is a MATCH ASSERTION, never an override
 #     (vendor/include/src/index.ts:113-117 skips on mismatch), so the row
 #     cannot be renamed — only disabled plus a new row inserted;
 #   * inserting without disabling would register `ptcRuntime` twice and lose
-#     the race to whichever provider activates first (measured on rc.2:
-#     `service "ptcRuntime" has been registered at <PythonPtcRuntime>`);
+#     the race to whichever provider activates first (the service reports
+#     `"ptcRuntime" has been registered at <PythonPtcRuntime>`);
 #   * `disabled` accepts a `!!js` expression evaluated against the loader
 #     context (vendor/loader/src/config/entry.ts:89-92 -> evaluate(this.ctx)),
 #     the same dialect the base bundle uses for its platform-conditional rows;
@@ -53,7 +52,7 @@
 #     `ctx.get('profileContext').dir` — the profile directory are all in reach;
 #     dsh requires node ^22.19 || >=24, so `process.getBuiltinModule` exists.
 #
-# THE CONJUNCTION (v0.15.0, lead's final ruling). The expression is true only
+# THE CONJUNCTION. The expression is true only
 # when ALL of these hold, and false otherwise — false always means "the
 # official Node row keeps its place", so a profile can never end up without a
 # PTC runtime:
@@ -68,18 +67,17 @@
 #     package manager that pruned the optional dependency cannot take the Node
 #     row away either.
 #
-# HOST-GENERATION GUARD (v0.31.0). The experimental backend only ever existed
-# on the dsh 0.2.2 line. 0.3.0-rc.1 removed it, yet the package still installs
-# as this package's optional dependency — so "the backend package resolves"
-# alone CANNOT tell the two host lines apart, and a profile that ran rc.5 with
-# the switch ON would drop the official Node runtime row on rc.1 with nothing
-# to replace it. The conjunction below therefore also detects the MODERN
-# generation through its preset-row renames (@deepseek-ai/dsh-tool-registry-ptc,
-# @deepseek-ai/dsh-tool-document — neither existed on the 0.2.2 line) resolved
-# from the same profile directory, and forces OFF there: on 0.3.0-rc.1 the Node
-# row always keeps its place.
+# HOST-GENERATION GUARD. The experimental backend exists only on the 0.2.2
+# line; the 0.3.0 line does not provide it, yet the package still installs as
+# this package's optional dependency — so "the backend package resolves" alone
+# cannot tell the two host lines apart, and an ON snapshot carried across would
+# drop the official Node runtime row with nothing to replace it. The conjunction
+# below therefore also detects the MODERN generation through its preset-row
+# packages (@deepseek-ai/dsh-tool-registry-ptc, @deepseek-ai/dsh-tool-document —
+# neither exists on the 0.2.2 line) resolved from the same profile directory,
+# and forces OFF there: the Node row always keeps its place.
 #
-# OFF is byte-for-byte the shipped behaviour: the Node row loads unchanged and
+# OFF is the host's default behaviour: the Node row loads unchanged and
 # the inserted row below is disabled, so it is never imported. ON drops the
 # Node row and mounts `dsh-ptc-cordis-preset/runtime`, which re-proves the
 # interpreter and publishes the CPython provider. The workflow rows are
@@ -92,9 +90,9 @@
 # GENERATION GUARD: `disabled` is re-evaluated on EVERY access (vendor/loader/src/config/
 # entry.ts:74) while the host half writes the snapshot during boot, so without this check
 # one cold start could keep the Node row AND enable the Python row, registering
-# `ptcRuntime` twice (observed by the independent rc.2 verification: "ptc-cordis-runtime:
-# failed to import"). A snapshot written after this process started therefore counts as
-# NOT yet in effect — the switch takes effect on the NEXT start, exactly as documented.
+# `ptcRuntime` twice ("ptc-cordis-runtime: failed to import"). A snapshot written after
+# this process started therefore counts as NOT yet in effect — the switch takes effect
+# on the NEXT start, exactly as documented.
 #
 # The YAML anchor below is deliberate: the identical conjunction guards four
 # rows, and a divergence between them is exactly the bug this comment exists
