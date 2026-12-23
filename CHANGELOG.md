@@ -5,6 +5,20 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.32.0 — 2026-12-24
+
+**类型**:feat(适配 dsh 0.4.0-alpha.1;三宿主代并存)
+
+- **兼容目标**:同一份发布同时覆盖 0.2.2 代(legacy,以 **dsh 0.2.2-rc.5** 验证)、0.3.0 代(modern,以 **dsh 0.3.0-rc.1** 验证)与 0.4.0 代(next,以 **dsh 0.4.0-alpha.1** 验证);`engines.dsh` 与 peer `@deepseek-ai/dsh` 保持 `>=0.2.2-rc.1`,`engines.node` 保持 `>=24.9.0`,不抬下限。
+- **宿主代探测**:`probeHostEra(ctx)` 新增 next 分支,优先级为 `@deepseek-ai/dsh-progress-updates` → next,`@deepseek-ai/dsh-tool-registry-ptc` / `@deepseek-ai/dsh-tool-document` → modern,`@deepseek-ai/dsh-tool-executor-ptc` / `@deepseek-ai/dsh-tool-office` → legacy,均不可解析时降级 legacy。`probeHostExtras(ctx, resolve, era)` 新增 `progressUpdates` 探针且仅在 next 代探测;`office` 探针 legacy 解析 `@deepseek-ai/dsh-tool-office`,modern / next 解析 `@deepseek-ai/dsh-tool-document`。
+- **next 组合对齐 alpha.1**:以官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 为准,persona 后新增 `progress-updates`(`@deepseek-ai/dsh-progress-updates`);PTC 执行行仍 `tool-registry-ptc`、office 行仍 `tool-document`;`tool-fs` 无 config、`tool-skill` 带 `excludedSkills:['official-plugins','personalized-pages']`;`tool-subagent-control` 恒写 `config:{interrupt:false}`。next 组合不再产出 `delegation` 组与 `workflow-ptc` / `tool-workflow` 行,`tool-subagent-control`、`tool-subagent`(provider `spawn`, toolName `subagent`)与 `tool-subagent-fork`(provider `fork`, toolName `subagent_fork`)提到根级,位于 `compaction` 之后、`tool-ask-user` 之前;其余行序与 modern 一致。legacy / modern 行集保持原形与既有 workflow 禁用行不变。
+- **Python 后端仅 legacy**:modern / next 代 `apply()` 强制 `pythonRuntimeOn=false`、volatile 翻转只打日志不重注册、capability 报 Node 并把快照改写为 off;`cordis.patch.yml` 的 modernHost 锚点继续命中 `tool-registry-ptc` / `tool-document`,因此 alpha.1 上始终保留官方 Node 行。legacy 代原有 Python 翻转、快照与 boot patch 路径不变;为服务 legacy Python 保留的 `workflow-ptc` / `tool-workflow` patch 目标在 next 基线不存在,由 include 的 `applyPatches` 警告后跳过,不阻断启动。
+- **fixture**:新增 `tests/fixtures/official-preset-rows.0.4.0-alpha.1.json`(`runtime 0.4.0-alpha.1`,cordis 26 行 / ptc 27 行,由 `tools/gen-official-preset-fixture.mjs` 从 alpha.1 安装树捕获);0.2.2-rc.5 与 0.3.0-rc.1 两份夹具未改动,三代各与自己的官方行集双向锁定。
+- **测试**:`npm test` = **tests 61 / pass 61 / fail 0 / skipped 0**。新增 next 夹具完整对齐、fixture 真实性、`probeHostEra` 的 next 优先分支、`probeHostExtras` 的 progress-updates 仅 next 代探测与 office 按代选包,以及 next 代 `apply()` 真 boot 路径;legacy / modern 既有测试保持全绿。`node --check` src/index.js、src/composition.js、src/client.js、tests/smoke.mjs 与 `git diff --check` 通过。
+- **真机验证(dsh 0.4.0-alpha.1,隔离 DSH_HOME)**:tarball `dsh-ptc-cordis-preset-0.32.0.tgz` 装入 `/tmp/ptc-preset-040a1` 隔离 web profile,49445 端口启动。启动日志含 `registered declaratively (dsh 0.4.0-alpha.1 host rows, workflow tool permanently off, matching the official ptc preset, optional rows: progress-updates + time-context + tool-schedule + plugin-market + office)`;`/api/agentPresets/list` 返回 `ok:true`、共 6 个 preset,包含 `ptc-cordis`(name「PTC 创造模式」,order 5)且无 `broken`;模式选择器展开后出现「PTC 创造模式」;插件详情显示当前版本 `v0.32.0` 与两个组件(preset 运行中、runtime 行已关闭),设置卡正常渲染 `run_code 后端` 的 Python(实验性) / Node / TypeScript(默认) 两段控件并默认选 Node,文案已写明该后端仅 0.2.2 代提供、0.3.0 及更新宿主上开关不生效。全程 **0 pageerror、0 console error**。
+- **文档与元数据**:README.md、README_EN.md、AGENTS.md 同步三代当前事实、行集差异、宿主代探测与真机边界;package.json / dsh.plugin.json / locale 说明与版本 bump 到 0.32.0,package-lock 同步;client 21 门语言提示补充「仅 0.2.2 代提供该后端、0.3.0 及更新宿主不生效」,开关逻辑未改。
+- **限制与风险**:①本轮真机只重跑 alpha.1;legacy / modern 未重启旧宿主进程复验,由既有路径与 `npm test` 的 apply() 真 boot 用例背书。②client 半读不到宿主代,0.3.0 及更新宿主仍显示 Python 开关为 no-op,仅文案说明,属既有后续项。③本轮隔离 web profile 未安装 dsh-gitbash-shell,设置卡只验证渲染了 Python 后端行,未重跑「与 dsh-gitbash-shell 去重」行与跨卡翻转。④仅验证到插件加载、预设列表、模式选择器与详情/设置页,未发起真实模型会话调用 run_code。⑤tarball 打包于写入本条目之前,与最终提交的唯一差异是本 CHANGELOG 条目文本。
+
 ## v0.31.1 — 2026-12-14
 
 **类型**:docs(文档与注释整理,无功能改动)

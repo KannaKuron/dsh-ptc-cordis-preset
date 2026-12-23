@@ -6,15 +6,15 @@
 
 > PTC 模式基础上的创造模式 —— 给 [DeepSeek Harness (DSH)](https://www.npmjs.com/package/@deepseek-ai/dsh) 补上第四种组合:**Code Mode 工具编排 × 创造能力**。
 
-DSH 内置标准(`standard`)、PTC(`ptc`,标准之上用 Code Mode SDK 把工具呈现为一个程序)、极简(`minimal`)、创造(`cordis`,标准之上叠加只读运行时检视与 preset 创作指导)四个 preset;0.3.0 代另有聊天模式(`chat`)。
+DSH 内置标准(`standard`)、PTC(`ptc`,标准之上用 Code Mode SDK 把工具呈现为一个程序)、极简(`minimal`)、创造(`cordis`,标准之上叠加只读运行时检视与 preset 创作指导)四个 preset;官方另有聊天模式(`chat`)。
 
 内置创造模式建立在**标准模式**之上。本插件提供缺失的那一格:**PTC 创造模式**(`ptc-cordis`)—— PTC 模式的全部能力原样保留,叠加创造模式的全部增量:
 
 - **🧬 运行时检视** — `cordis_inspect`:只读查看宿主/客户端 provider、方法与输入 schema;创作与安装插件走插件管理器
 - **📐 双平面创作指导** — 主机组合 vs Agent preset 的取舍规则,由随行创作技能按需加载
 - **📚 composition 创作技能随行** — `editing-cordis-compositions` / `cordis-plugin-development` 跟着 preset 走
-- **⏰🔔 官方增量行随行** — `time-context`、`tool-schedule`、`tool-plugin-market` 与 office 行(0.2.2 代 `tool-office` / 0.3.0 代 `tool-document`)按宿主能力自动纳入,位置与官方 patch 逐行对齐;manager/market 跟随 `profileContext` 服务
-- **🚫 workflow 工具恒不提供** — 与官方 PTC 模式一致;组合保留 `workflow-ptc` / `tool-workflow` 两行但永久禁用,使对齐 diff 保持逐行可比。`run_code` 内仍可编排子代理与并行调用
+- **⏰🔔 官方增量行随行** — `progress-updates`(0.4.0 代)、`time-context`、`tool-schedule`、`tool-plugin-market` 与 office 行(0.2.2 代 `tool-office` / 0.3.0 及 0.4.0 代 `tool-document`)按宿主能力自动纳入,位置与官方 patch 逐行对齐;manager/market 跟随 `profileContext` 服务
+- **🚫 workflow 工具恒不提供** — 与官方 PTC 模式一致;0.4.0 代组合不再含 workflow 行,0.2.2 / 0.3.0 代保留 `workflow-ptc` / `tool-workflow` 两行但永久禁用,使对应对齐 diff 保持逐行可比;子代理控制与派发行按 0.4.0 代官方组合提到根级。`run_code` 内仍可编排子代理与并行调用
 
 ## 安装
 
@@ -23,15 +23,15 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 # 源码与 Release: https://github.com/KannaKuron/dsh-ptc-cordis-preset
 ```
 
-要求 **dsh >= 0.2.2-rc.1**,同时支持并验证 **dsh 0.2.2 代(0.2.2-rc.5)** 与 **dsh 0.3.0 代(0.3.0-rc.1)**;Node >= 24.9。本插件是纯 JS、零构建,安装不触发 pnpm 构建脚本,无需 `allowBuilds` 放行。装完重启 DSH,新建会话时在模式选择器里选 **「PTC 创造模式」**。
+要求 **dsh >= 0.2.2-rc.1**,同时支持 **dsh 0.2.2 代(0.2.2-rc.5)**、**dsh 0.3.0 代(0.3.0-rc.1)** 与 **dsh 0.4.0-alpha.1**;Node >= 24.9。本插件是纯 JS、零构建,安装不触发 pnpm 构建脚本,无需 `allowBuilds` 放行。装完重启 DSH,新建会话时在模式选择器里选 **「PTC 创造模式」**。
 
 ## 工作原理
 
-preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把定义注册进名录,不物化任何目录。本插件启动时先探测宿主代(0.3.0 代以 `tool-registry-ptc` / `tool-document` 包判定,否则按 0.2.2 代),再注册 `ptc-cordis`(组合数据在 `src/composition.js`,两代只差 5 处行名/默认值);legacy 代 Python 后端开关翻转时**先摘旧、再挂新**地即时重注册,modern 代不提供该后端、开关不生效:
+preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把定义注册进名录,不物化任何目录。本插件启动时先探测宿主代(`progress-updates` 包命中为 `next` 代;`tool-registry-ptc` / `tool-document` 包命中为 `modern` 代;否则为 `legacy` 代),再注册 `ptc-cordis`(组合数据在 `src/composition.js`,`legacy` / `modern` / `next` 三套行名与默认值):
 
-- **组合镜像**:行集与官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 逐行对齐,由 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy 代)与 `tests/fixtures/official-preset-rows.0.3.0-rc.1.json`(modern 代)两份夹具在冒烟测试里双向锁死——官方加行/改默认值,测试立刻变红
+- **组合镜像**:行集与官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 逐行对齐,由 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy 代)、`official-preset-rows.0.3.0-rc.1.json`(modern 代)与 `official-preset-rows.0.4.0-alpha.1.json`(next 代)三份夹具在冒烟测试里双向锁死——官方加行/改默认值,测试立刻变红
 - **技能随部署走**:创作技能不存快照,组合行的 `customSkillDirs` 指向**本机已安装的** `@deepseek-ai/dsh-agent-preset` 旁的 `skills/` 目录,DSH 升级即自动跟随
-- **可选行探测**:`time-context` / `tool-schedule` / `tool-plugin-market` 与 office 行(0.2.2 代 `tool-office` / 0.3.0 代 `tool-document`)仅在宿主模块基可解析到对应包时加入(`probeHostExtras`,与挂载同一解析基准,office 包按宿主代选);`office` 探针兼作 legacy 行方言探针——只有它能解析时才给 `tool-subagent-control` 写 `interrupt: false`;任何解析异常降级为「不可用」,绝不拒绝整棵 preset 挂载
+- **可选行探测**:`progress-updates`(仅 `next` 代)、`time-context` / `tool-schedule` / `tool-plugin-market` 与 office 行(0.2.2 代 `tool-office` / 0.3.0 及 0.4.0 代 `tool-document`)仅在宿主模块基可解析到对应包时加入(`probeHostExtras`,与挂载同一解析基准,office 包按宿主代选);`office` 探针兼作 legacy 行方言探针——只有它能解析时才给 `legacy` 代 `tool-subagent-control` 写 `interrupt: false`;任何解析异常降级为「不可用」,绝不拒绝整棵 preset 挂载
 - **旧物化残留清理**:启动时按 `.plugin-managed.json` 标记守卫清理 `~/.dsh/.agent-presets/ptc-cordis/`——未改动的自动删除,你改过的只提示不碰
 
 ### 更新与卸载
@@ -63,12 +63,12 @@ preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把�
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test,59 项冒烟测试(无网络、无构建;数量以 npm test 输出为准)
+npm test   # node --test,61 项冒烟测试(无网络、无构建;数量以 npm test 输出为准)
 ```
 
 本插件无构建步骤:`src/index.js`、`src/composition.js`、`src/client.js` 等即发布产物。
 
-`tests/fixtures/official-preset-rows.0.2.2-rc.5.json` 与 `official-preset-rows.0.3.0-rc.1.json` 分别是官方 dsh 0.2.2-rc.5(legacy 代)与 0.3.0-rc.1(modern 代)预设行的**捕获**(解析 loader 方言、按 profile 宿主求值 `!!js` 后的结果),分别把本插件的 legacy / modern 组合双向锁在官方文本上。换 dsh 版本后重建:对两代各用一条 dsh 检出跑 `node tools/gen-official-preset-fixture.mjs`(`DSH_CHECKOUT` 指向检出,`DESKTOP_BUILD` 指向已安装的 dsh 树——生成器从那里取 `yaml` 解析器;输出名按捕获的 runtime 自动派生)。
+`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.1.json` 分别是官方 dsh 0.2.2-rc.5(legacy 代)、0.3.0-rc.1(modern 代)与 0.4.0-alpha.1(next 代)预设行的**捕获**(解析 loader 方言、按 profile 宿主求值 `!!js` 后的结果),分别把本插件的 legacy / modern / next 组合双向锁在官方文本上。换 dsh 版本后重建:对各代各用一条 dsh 检出跑 `node tools/gen-official-preset-fixture.mjs`(`DSH_CHECKOUT` 指向检出,`DESKTOP_BUILD` 指向已安装的 dsh 树——生成器从那里取 `yaml` 解析器;输出名按捕获的 runtime 自动派生)。
 
 ## 与 dsh-gitbash-shell 联动
 
@@ -120,7 +120,7 @@ npm test   # node --test,59 项冒烟测试(无网络、无构建;数量以 npm 
 
 要求与边界:
 
-- **宿主代**:仅 **0.2.2 代**(dsh 0.2.2-rc.5 及同代版本)可用。**0.3.0 代不提供该实验后端**,本插件在 modern 代强制 Node 后端:开关翻转只记日志、不重注册、不写 ON 快照,`ptcCordisPreset` 也报 `pythonBackend: 'node'`。
+- **宿主代**:仅 **0.2.2 代**(dsh 0.2.2-rc.5 及同代版本)可用。**0.3.0 代及更新宿主不提供该实验后端**,本插件在 `modern` / `next` 代强制 Node 后端:开关翻转只记日志、不重注册、不写 ON 快照,`ptcCordisPreset` 也报 `pythonBackend: 'node'`。
 - **平台**:仅 POSIX(macOS / Linux)。Windows 上保持官方 Node 后端并在日志给出指引。
 - **解释器**:需要 CPython ≥ 3.10。插件按「显式 `pythonBin` → `DSH_PYTHON` → dsh 运行时自带 → 常见 Homebrew 路径 → PATH → `/usr/bin/python3`」逐个探测,并把胜出的绝对路径冻结给 provider。
 - **生效时机**:**重启 dsh 后生效**(切换发生在 profile patch 层,启动时求值)。卡片状态与 dsh-gitbash-shell 的设置卡共享同一份值。

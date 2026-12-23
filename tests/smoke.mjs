@@ -503,14 +503,17 @@ test('package meta: display assets and the renamed patch row', () => {
 // `disabled: !!js platform !== 'win32'` pwsh row into a literal and dropped
 // the tool off Windows.
 //
-// v0.31.0 is DUAL-GENERATION: the same plugin must mount on dsh 0.2.2-rc.5
-// (tool-executor-ptc, tool-office, tool-fs.applyPatch:false) AND on 0.3.0-rc.1
-// (tool-registry-ptc, tool-document, tool-fs without applyPatch, tool-skill
-// with excludedSkills). Each capture pins one generation, and the alignment
-// tests below run once per generation against the composition branch that
-// generation selects.
+// The same plugin mounts on three host generations: dsh 0.2.2-rc.5
+// ('legacy': tool-executor-ptc, tool-office, tool-fs.applyPatch:false), dsh
+// 0.3.0-rc.1 ('modern': tool-registry-ptc, tool-document, tool-fs without
+// applyPatch, tool-skill with excludedSkills, workflow rows still present) and
+// dsh 0.4.0-alpha.1 ('next': progress-updates row, workflow engine removed,
+// subagent rows at the root). Each capture pins one generation, and the
+// alignment tests below run once per generation against the composition
+// branch that generation selects.
 const LEGACY_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.2-rc.5.json', import.meta.url), 'utf8'))
 const MODERN_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.3.0-rc.1.json', import.meta.url), 'utf8'))
+const NEXT_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.4.0-alpha.1.json', import.meta.url), 'utf8'))
 const CAPTURES = [
   {
     era: 'legacy',
@@ -521,6 +524,11 @@ const CAPTURES = [
   {
     era: 'modern',
     capture: MODERN_CAPTURE,
+    union: new Set(['tool-registry-ptc', 'tool-document']),
+  },
+  {
+    era: 'next',
+    capture: NEXT_CAPTURE,
     union: new Set(['tool-registry-ptc', 'tool-document']),
   },
 ]
@@ -597,7 +605,7 @@ function stripForComparison(rows) {
 
 test('declarative rows mirror each shipped cordis preset cell by cell, one generation at a time', async () => {
   const { pluginsFor } = await import('../src/composition.js')
-  const hostExtras = { timeContext: true, toolSchedule: true, pluginMarket: true, office: true, profileContext: true }
+  const hostExtras = { progressUpdates: true, timeContext: true, toolSchedule: true, pluginMarket: true, office: true, profileContext: true }
   // The two workflow rows are a deliberate PRODUCT divergence from the
   // official cordis preset (the plugin never offers the workflow tool); their
   // permanent-off shape is pinned in the side-split test above.
@@ -630,12 +638,16 @@ test('declarative rows mirror each shipped cordis preset cell by cell, one gener
       }
       assert.deepEqual(actual, expected, `row ${id} drifted from the shipped ${capture.runtime} preset`)
     }
+    if (era === 'next') {
+      assert.equal(ours.some((r) => r.id === 'delegation'), false, 'the next generation has no delegation group')
+      assert.equal(ours.some((r) => r.id === 'workflow-ptc' || r.id === 'tool-workflow'), false, 'the next generation drops the workflow rows')
+    }
   }
 })
 
 test('declarative rows keep every shipped ptc row identical on the mirror side, one generation at a time', async () => {
   const { pluginsFor } = await import('../src/composition.js')
-  const hostExtras = { timeContext: true, toolSchedule: true, pluginMarket: true, office: true, profileContext: true }
+  const hostExtras = { progressUpdates: true, timeContext: true, toolSchedule: true, pluginMarket: true, office: true, profileContext: true }
   for (const { era, capture } of CAPTURES) {
     const ours = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills', hostExtras, era })
     // The composition is side-fixed on the CREATION side, so the manager/market
@@ -646,7 +658,7 @@ test('declarative rows keep every shipped ptc row identical on the mirror side, 
     // not; this plugin follows the creation side, so that row is excluded too.
     const unionOnly = new Set([
       'persona', 'tool-cordis', 'skill-filesystem', 'present',
-      ...(era === 'modern' ? ['tool-registry-ptc', 'tool-skill'] : ['tool-executor-ptc']),
+      ...(era !== 'legacy' ? ['tool-registry-ptc', 'tool-skill'] : ['tool-executor-ptc']),
       'tool-plugin-manager', 'tool-plugin-market',
     ])
     const flat = (rows, prefix = '') => rows.flatMap((r) => [
@@ -688,6 +700,8 @@ const FIXTURE_SPECS = [
     ptcManagerDisabled: true,
     applyPatch: { applyPatch: false },
     cordisSkillConfig: undefined,
+    delegation: true,
+    progressUpdates: false,
   },
   {
     era: 'modern',
@@ -698,6 +712,20 @@ const FIXTURE_SPECS = [
     ptcManagerDisabled: false,
     applyPatch: undefined,
     cordisSkillConfig: { excludedSkills: ['official-plugins', 'personalized-pages'] },
+    delegation: true,
+    progressUpdates: false,
+  },
+  {
+    era: 'next',
+    capture: NEXT_CAPTURE,
+    runtime: /^0\.4\.0-alpha\.1/,
+    ptcRow: 'tool-registry-ptc',
+    officeRow: 'tool-document',
+    ptcManagerDisabled: false,
+    applyPatch: undefined,
+    cordisSkillConfig: { excludedSkills: ['official-plugins', 'personalized-pages'] },
+    delegation: false,
+    progressUpdates: true,
   },
 ]
 for (const spec of FIXTURE_SPECS) {
@@ -713,17 +741,39 @@ for (const spec of FIXTURE_SPECS) {
     assert.equal(capture.cordis.find(r => r.id === 'tool-plugin-manager').disabled, false)
     assert.equal(capture.ptc.find(r => r.id === 'tool-plugin-manager').disabled, spec.ptcManagerDisabled)
     assert.equal(ids.indexOf('time-context'), ids.indexOf('agent-instructions') + 1, 'time-context drifted from its official slot')
+    if (spec.progressUpdates) {
+      assert.ok(capture.cordis.some(r => r.id === 'progress-updates' && r.name === '@deepseek-ai/dsh-progress-updates'))
+      assert.ok(capture.ptc.some(r => r.id === 'progress-updates' && r.name === '@deepseek-ai/dsh-progress-updates'))
+      assert.equal(ids.indexOf('progress-updates'), ids.indexOf('persona') + 1, 'progress-updates drifted from its official slot')
+      assert.equal(ids.indexOf('agent-instructions'), ids.indexOf('progress-updates') + 1)
+    } else {
+      assert.equal(capture.cordis.some(r => r.id === 'progress-updates'), false)
+      assert.equal(capture.ptc.some(r => r.id === 'progress-updates'), false)
+    }
     assert.equal(ids.indexOf('tool-schedule'), ids.indexOf('tool-jobs') + 1, 'tool-schedule drifted from its official slot')
     assert.equal(ids.indexOf('tool-plugin-manager'), ids.indexOf('tool-plugin-market') - 1, 'plugin-market must follow the manager')
     assert.ok(capture.ptc.some(r => r.id === spec.officeRow), `${capture.runtime} ptc ships ${spec.officeRow}`)
     assert.equal(capture.cordis.some(r => r.id === spec.officeRow), false, `${capture.runtime} cordis does not ship ${spec.officeRow}`)
-    assert.deepEqual(capture.cordis.find(r => r.id === 'delegation').config.find(r => r.id === 'tool-subagent-control').config, { interrupt: false })
-    const delegation = capture.cordis.find(r => r.id === 'delegation').config
-    const subagent = delegation.find(r => r.id === 'tool-subagent')
+    const subagentScope = spec.delegation ? capture.cordis.find(r => r.id === 'delegation').config : capture.cordis
+    assert.deepEqual(subagentScope.find(r => r.id === 'tool-subagent-control').config, { interrupt: false })
+    const subagent = subagentScope.find(r => r.id === 'tool-subagent')
     assert.equal(subagent.config.modelSelection, true)
     assert.equal(subagent.config.modelDiscovery, true)
     assert.equal(subagent.config.toolFilter, undefined)
-    assert.equal(delegation.some(r => r.id === 'tool-subagent-list-agents'), false)
+    assert.equal(subagentScope.some(r => r.id === 'tool-subagent-list-agents'), false)
+    if (spec.delegation) {
+      assert.ok(capture.cordis.some(r => r.id === 'delegation'))
+    } else {
+      assert.equal(capture.cordis.some(r => r.id === 'delegation'), false)
+      assert.equal(capture.ptc.some(r => r.id === 'delegation'), false)
+      assert.equal(capture.cordis.some(r => r.id === 'workflow-ptc' || r.id === 'tool-workflow'), false)
+      assert.equal(capture.ptc.some(r => r.id === 'workflow-ptc' || r.id === 'tool-workflow'), false)
+      const control = ids.indexOf('tool-subagent-control')
+      assert.equal(control, ids.indexOf('compaction') + 1, 'subagent rows sit right after the compaction group')
+      assert.ok(control < ids.indexOf('tool-subagent'))
+      assert.equal(ids.indexOf('tool-subagent-fork'), ids.indexOf('tool-subagent') + 1)
+      assert.equal(ids.indexOf('tool-ask-user'), ids.indexOf('tool-subagent-fork') + 1)
+    }
     assert.ok(capture.ptc.some(r => r.id === spec.ptcRow), `${capture.runtime} ptc mounts ${spec.ptcRow}`)
     assert.deepEqual(capture.cordis.find(r => r.id === 'tool-fs').config, spec.applyPatch)
     assert.deepEqual(capture.ptc.find(r => r.id === 'tool-fs').config, spec.applyPatch)
@@ -744,6 +794,7 @@ test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileC
   {
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills' })
     assert.ok(!ids(rows).includes('time-context') && !ids(rows).includes('tool-schedule') && !ids(rows).includes('tool-plugin-market'))
+    assert.ok(!ids(rows).includes('progress-updates'), 'the progress row belongs to the 0.4.0 generation only')
     assert.equal(row(rows, 'tool-plugin-manager').disabled, true)
     assert.ok(row(rows, 'tool-executor-ptc'), 'rc.1 always mounts the explicit executor row')
     assert.equal(row(rows, 'tool-presentation'), undefined)
@@ -771,6 +822,31 @@ test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileC
     assert.equal(row(rows, 'tool-document'), undefined, 'the office/document row is a probe row, never unconditional')
     const delegation = row(rows, 'delegation').config
     assert.deepEqual(row(delegation, 'tool-subagent-control').config, { interrupt: false }, '0.3.0-rc.1 always carries interrupt:false')
+  }
+  // v0.32.0: the next (0.4.0-alpha.1) generation keeps the renamed rows and
+  // replaces the workflow/delegation shape with root-level subagent rows.
+  {
+    const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills', era: 'next' })
+    assert.ok(!ids(rows).includes('progress-updates'), 'progress-updates rides its own probe')
+    assert.equal(row(rows, 'delegation'), undefined, 'the workflow engine and its group are gone')
+    assert.equal(row(rows, 'workflow-ptc'), undefined)
+    assert.equal(row(rows, 'tool-workflow'), undefined)
+    assert.equal(row(rows, 'tool-executor-ptc'), undefined)
+    assert.deepEqual(row(rows, 'tool-registry-ptc'), { id: 'tool-registry-ptc', name: '@deepseek-ai/dsh-tool-registry-ptc' })
+    assert.equal(row(rows, 'tool-fs').config, undefined)
+    assert.deepEqual(row(rows, 'tool-skill').config, { excludedSkills: ['official-plugins', 'personalized-pages'] })
+    assert.equal(row(rows, 'tool-document'), undefined, 'the office row stays probe-gated')
+    assert.deepEqual(row(rows, 'tool-subagent-control'), { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', config: { interrupt: false } })
+    assert.deepEqual(row(rows, 'tool-subagent').config, { provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true })
+    assert.deepEqual(row(rows, 'tool-subagent-fork').config, { provider: 'fork', toolName: 'subagent_fork' })
+    assert.equal(ids(rows).indexOf('tool-subagent-control'), ids(rows).indexOf('compaction') + 1, 'subagent rows follow the compaction group')
+    assert.equal(ids(rows).indexOf('tool-ask-user'), ids(rows).indexOf('tool-subagent-fork') + 1, 'subagent rows precede tool-ask-user')
+    const withProgress = pluginsFor({ gitBashActive: false, skillsDir: undefined, era: 'next', hostExtras: { progressUpdates: true } })
+    assert.equal(ids(withProgress).indexOf('progress-updates'), 1, 'progress-updates sits right after persona')
+    assert.equal(row(withProgress, 'progress-updates').name, '@deepseek-ai/dsh-progress-updates')
+    const nextOn = pluginsFor({ gitBashActive: false, skillsDir: undefined, era: 'next', hostExtras: { office: true } })
+    assert.equal(row(nextOn, 'tool-document').name, '@deepseek-ai/dsh-tool-document')
+    assert.equal(row(nextOn, 'tool-office'), undefined)
   }
   // ...and the probed office row is tool-document on that generation, while the
   // legacy generation keeps tool-office.
@@ -803,8 +879,15 @@ test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileC
 
 test('v0.19.0: probeHostExtras resolves from the host base and degrades to false', async () => {
   const { probeHostExtras } = await import('../src/index.js')
-  const none = { timeContext: false, toolSchedule: false, pluginMarket: false, office: false, profileContext: false }
+  const none = { progressUpdates: false, timeContext: false, toolSchedule: false, pluginMarket: false, office: false, profileContext: false }
   assert.deepEqual(await probeHostExtras(undefined, () => true), { ...none, timeContext: true, toolSchedule: true, pluginMarket: true, office: true })
+  // progress-updates is a next-generation row: even a resolving package is not
+  // enough unless the probe resolved the next generation.
+  assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-progress-updates'), none)
+  assert.deepEqual(await probeHostExtras(undefined, () => true, 'next'), { ...none, progressUpdates: true, timeContext: true, toolSchedule: true, pluginMarket: true, office: true })
+  assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-progress-updates', 'next'), { ...none, progressUpdates: true })
+  assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-tool-document', 'next'), { ...none, office: true })
+  assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-tool-office', 'next'), none)
   assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-time-context'), { ...none, timeContext: true })
   assert.deepEqual(await probeHostExtras(undefined, (spec) => spec === '@deepseek-ai/dsh-tool-office'), { ...none, office: true })
   // v0.31.0: the office probe package follows the host generation
@@ -822,6 +905,10 @@ test('v0.19.0: probeHostExtras resolves from the host base and degrades to false
 
 test('v0.31.0: probeHostEra picks the preset-row generation from the renamed packages', async () => {
   const { probeHostEra } = await import('../src/index.js')
+  // progress-updates marks the 0.4.0 generation and wins over the rename
+  // markers that generation still carries.
+  assert.equal(await probeHostEra({}, (spec) => spec === '@deepseek-ai/dsh-progress-updates'), 'next')
+  assert.equal(await probeHostEra({}, () => true), 'next')
   // Two independent rename markers per generation; either one resolves it.
   assert.equal(await probeHostEra({}, (spec) => spec === '@deepseek-ai/dsh-tool-registry-ptc'), 'modern')
   assert.equal(await probeHostEra({}, (spec) => spec === '@deepseek-ai/dsh-tool-document'), 'modern')
@@ -841,6 +928,11 @@ test('v0.31.0: probeHostEra picks the preset-row generation from the renamed pac
     writeFileSync(join(pkgDir, 'index.js'), 'module.exports = {}\n')
     const ctx = { baseUrl: pathToFileURL(join(dir, 'base.js')).href }
     assert.equal(await probeHostEra(ctx), 'modern')
+    const nextPkg = join(dir, 'node_modules', '@deepseek-ai', 'dsh-progress-updates')
+    mkdirSync(nextPkg, { recursive: true })
+    writeFileSync(join(nextPkg, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-progress-updates', version: '0.4.0-alpha.1', main: 'index.js' }))
+    writeFileSync(join(nextPkg, 'index.js'), 'module.exports = {}\n')
+    assert.equal(await probeHostEra(ctx), 'next')
     const empty = tmp()
     try {
       assert.equal(await probeHostEra({ baseUrl: pathToFileURL(join(empty, 'base.js')).href }), 'legacy')
@@ -1388,6 +1480,73 @@ test('v0.31.0: apply() selects the modern row generation on a 0.3.0-rc.1 baseUrl
     assert.match(capability[1].pythonIssue, /does not provide the experimental Python PTC backend/)
     assert.equal(_internal.readRuntimeSnapshot(join(dir, 'ptc-cordis-runtime.json')).pythonRuntime, false, 'no ON snapshot may survive on rc.1')
   } finally {
+    if (previousHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousHome
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
++test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.1 baseUrl', async () => {
+  // The alpha.1 generation: progress-updates resolves, the workflow engine is
+  // gone, and the subagent rows sit at the root. The Python backend stays off
+  // even when a stale config asks for it.
+  const dir = tmp()
+  const previousHome = process.env.DSH_HOME
+  const originalLog = console.log
+  const logged = []
+  process.env.DSH_HOME = dir
+  try {
+    for (const [name, version] of [['dsh-progress-updates', '0.4.0-alpha.1'], ['dsh-tool-document', '0.4.0-alpha.1']]) {
+      const pkgDir = join(dir, 'node_modules', '@deepseek-ai', name)
+      mkdirSync(pkgDir, { recursive: true })
+      writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: '@deepseek-ai/' + name, version, main: 'index.js' }))
+      writeFileSync(join(pkgDir, 'index.js'), 'module.exports = {}\n')
+    }
+    const mod = await import('../src/index.js')
+    const provided = []
+    let registered
+    const ctx = {
+      baseUrl: pathToFileURL(join(dir, 'base.js')).href,
+      logger: () => ({ debug() {}, info() {}, warn() {} }),
+      get: (name) => (name === 'dshHomePath' ? (rel) => join(dir, rel) : undefined),
+      inject: (names, fn) => { try { fn(ctx) } catch { /* optional services */ } },
+      effect: () => () => {},
+      on: () => {},
+      provide: (name, value) => { provided.push([name, value]); return () => {} },
+      agentPresets: { register: async (definition) => { registered = definition; return async () => {} }, list: async () => [], roots: [] },
+    }
+    const config = { pythonRuntime: { get: () => true }, pythonBin: { get: () => '' } }
+    console.log = (...args) => { logged.push(args.join(' ')) }
+    await mod.apply(ctx, config)
+    assert.ok(registered, 'apply() must register the preset on the alpha.1 generation')
+    const rows = registered.plugins
+    const row = (id) => rows.find((r) => r.id === id)
+    assert.equal(rows[0].id, 'persona')
+    assert.equal(rows[1].id, 'progress-updates')
+    assert.equal(row('progress-updates').name, '@deepseek-ai/dsh-progress-updates')
+    assert.equal(row('delegation'), undefined, 'the workflow engine and its group are gone')
+    assert.equal(rows.some((r) => r.id === 'workflow-ptc' || r.id === 'tool-workflow'), false)
+    assert.equal(row('tool-registry-ptc').name, '@deepseek-ai/dsh-tool-registry-ptc')
+    assert.equal(row('tool-executor-ptc'), undefined)
+    assert.equal(row('tool-fs').config, undefined)
+    assert.deepEqual(row('tool-skill').config, { excludedSkills: ['official-plugins', 'personalized-pages'] })
+    assert.equal(row('tool-document').name, '@deepseek-ai/dsh-tool-document', 'the office probe follows the next generation to tool-document')
+    assert.equal(row('tool-office'), undefined)
+    assert.deepEqual(row('tool-subagent-control').config, { interrupt: false })
+    assert.equal(rows.findIndex((r) => r.id === 'tool-subagent-control'), rows.findIndex((r) => r.id === 'compaction') + 1)
+    assert.ok(rows.findIndex((r) => r.id === 'tool-ask-user') > rows.findIndex((r) => r.id === 'tool-subagent-fork'))
+    const capability = provided.find(([name]) => name === 'ptcCordisPreset')
+    assert.ok(capability, 'the peer capability is published')
+    assert.equal(capability[1].pythonRuntime, false, 'alpha.1 has no Python backend: intent is forced off')
+    assert.equal(capability[1].pythonBackend, 'node')
+    assert.match(capability[1].pythonIssue, /does not provide the experimental Python PTC backend/)
+    assert.equal(_internal.readRuntimeSnapshot(join(dir, 'ptc-cordis-runtime.json')).pythonRuntime, false, 'no ON snapshot may survive on alpha.1')
+    const summary = logged.find((line) => line.includes('registered declaratively'))
+    assert.ok(summary, 'the registration is logged')
+    assert.match(summary, /dsh 0\.4\.0-alpha\.1 host rows/)
+    assert.match(summary, /optional rows: progress-updates \+ office/)
+  } finally {
+    console.log = originalLog
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
     rmSync(dir, { recursive: true, force: true })

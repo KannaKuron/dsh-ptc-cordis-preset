@@ -77,7 +77,7 @@ window.__ModuleLoader__.load({
 			"python.label": "run_code 后端",
 			"python.on": "Python（实验性）",
 			"python.off": "Node / TypeScript（默认）",
-			"python.hint": "关闭（默认）时 run_code 使用官方 Node/TypeScript 后端，与官方组合逐字节一致；开启后改用 dsh 实验性 CPython 后端，run_code 的语言、SDK 提示词与工具呈现随之切到 Python。要求 POSIX 平台与 CPython ≥ 3.10（Windows 不可用）。需重启 dsh 生效；dsh-gitbash-shell 的卡片读写同一份状态，任一侧改动两侧同步。",
+			"python.hint": "关闭（默认）时 run_code 使用官方 Node/TypeScript 后端，与官方组合逐字节一致；开启后改用 dsh 实验性 CPython 后端，run_code 的语言、SDK 提示词与工具呈现随之切到 Python。要求 POSIX 平台与 CPython ≥ 3.10（Windows 不可用）。需重启 dsh 生效；dsh-gitbash-shell 的卡片读写同一份状态，任一侧改动两侧同步。 仅 0.2.2 代提供该后端；在 0.3.0 及更新宿主上此开关不生效，run_code 始终使用官方 Node/TypeScript 后端。",
 		};
 
 		var en = {
@@ -92,7 +92,7 @@ window.__ModuleLoader__.load({
 			"python.label": "run_code backend",
 			"python.on": "Python (experimental)",
 			"python.off": "Node / TypeScript (default)",
-			"python.hint": "While off (default) run_code uses the official Node/TypeScript backend, byte-identical to the shipped composition; turning it on switches to dsh's experimental CPython backend, which also moves run_code's language, generated SDK prompt and tool presentation to Python. It needs a POSIX platform with CPython ≥ 3.10 (unavailable on Windows). Takes effect after restarting dsh; dsh-gitbash-shell's card reads and writes the same state, so either side updates both.",
+			"python.hint": "While off (default) run_code uses the official Node/TypeScript backend, byte-identical to the shipped composition; turning it on switches to dsh's experimental CPython backend, which also moves run_code's language, generated SDK prompt and tool presentation to Python. It needs a POSIX platform with CPython ≥ 3.10 (unavailable on Windows). Takes effect after restarting dsh; dsh-gitbash-shell's card reads and writes the same state, so either side updates both. This backend is available only on the 0.2.2 generation; on 0.3.0 and newer hosts this switch has no effect and run_code always uses the official Node/TypeScript backend.",
 		};
 
 		/* Third-language dictionaries, keyed by lowercase BCP-47 tag. Every entry
@@ -119,7 +119,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code 後端",
 				"python.on": "Python（實驗性）",
 				"python.off": "Node / TypeScript（預設）",
-				"python.hint": "預設關閉嗰陣 run_code 用官方 Node/TypeScript 後端，同官方組合逐位元組一致；開咗就轉用 dsh 實驗性 CPython 後端，run_code 嘅語言、SDK 提示詞同工具呈現都會跟住轉去 Python。需要 POSIX 平台同 CPython ≥ 3.10（Windows 用唔到）。要重啟 dsh 先生效；dsh-gitbash-shell 嘅卡片讀寫同一份狀態，任一邊改兩邊都會同步。",
+				"python.hint": "預設關閉嗰陣 run_code 用官方 Node/TypeScript 後端，同官方組合逐位元組一致；開咗就轉用 dsh 實驗性 CPython 後端，run_code 嘅語言、SDK 提示詞同工具呈現都會跟住轉去 Python。需要 POSIX 平台同 CPython ≥ 3.10（Windows 用唔到）。要重啟 dsh 先生效；dsh-gitbash-shell 嘅卡片讀寫同一份狀態，任一邊改兩邊都會同步。 只有 0.2.2 代提供呢個後端；喺 0.3.0 同更新嘅宿主上面呢個掣唔生效，run_code 一定用官方 Node/TypeScript 後端。",
 			},
 			/* locale: zh-tw */
 			"zh-tw": {
@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code 後端",
 				"python.on": "Python（實驗性）",
 				"python.off": "Node / TypeScript（預設）",
-				"python.hint": "關閉（預設）時 run_code 使用官方 Node/TypeScript 後端，與官方組合逐位元組一致；開啟後改用 dsh 實驗性 CPython 後端，run_code 的語言、SDK 提示詞與工具呈現也一併切換為 Python。需要 POSIX 平台與 CPython ≥ 3.10（Windows 不支援）。需重新啟動 dsh 才生效；dsh-gitbash-shell 的卡片讀寫同一份狀態，任一側變更兩側同步。",
+				"python.hint": "關閉（預設）時 run_code 使用官方 Node/TypeScript 後端，與官方組合逐位元組一致；開啟後改用 dsh 實驗性 CPython 後端，run_code 的語言、SDK 提示詞與工具呈現也一併切換為 Python。需要 POSIX 平台與 CPython ≥ 3.10（Windows 不支援）。需重新啟動 dsh 才生效；dsh-gitbash-shell 的卡片讀寫同一份狀態，任一側變更兩側同步。 僅 0.2.2 代提供此後端；在 0.3.0 及更新宿主上此開關不會生效，run_code 一律使用官方 Node/TypeScript 後端。",
 			},
 			/* locale: zh-mo */
 			"zh-mo": {
@@ -149,7 +149,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code 後端",
 				"python.on": "Python（實驗性）",
 				"python.off": "Node / TypeScript（預設）",
-				"python.hint": "預設關閉時 run_code 使用官方 Node/TypeScript 後端，與官方組合逐位元組一致；開啟後改用 dsh 實驗性 CPython 後端，run_code 的語言、SDK 提示詞與工具呈現亦會切換為 Python。需要 POSIX 平台與 CPython ≥ 3.10（Windows 不可用）。需重新啟動 dsh 方生效；dsh-gitbash-shell 的卡片讀寫同一份狀態，任一側變更兩側即時同步。",
+				"python.hint": "預設關閉時 run_code 使用官方 Node/TypeScript 後端，與官方組合逐位元組一致；開啟後改用 dsh 實驗性 CPython 後端，run_code 的語言、SDK 提示詞與工具呈現亦會切換為 Python。需要 POSIX 平台與 CPython ≥ 3.10（Windows 不可用）。需重新啟動 dsh 方生效；dsh-gitbash-shell 的卡片讀寫同一份狀態，任一側變更兩側即時同步。 僅 0.2.2 代提供此後端；在 0.3.0 及更新宿主上此開關不生效，run_code 始終使用官方 Node/TypeScript 後端。",
 			},
 			/* locale: ja */
 			ja: {
@@ -164,7 +164,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code バックエンド",
 				"python.on": "Python（実験的）",
 				"python.off": "Node / TypeScript（既定）",
-				"python.hint": "既定のオフでは run_code は公式の Node/TypeScript バックエンドを使い、公式の構成とバイト単位で一致します。オンにすると dsh の実験的 CPython バックエンドに切り替わり、run_code の言語・生成される SDK プロンプト・ツール表示も Python に変わります。POSIX 環境と CPython ≥ 3.10 が必要で（Windows では利用不可）。反映には dsh の再起動が必要です。dsh-gitbash-shell のカードは同じ状態を読み書きするため、どちらで変更しても両方に反映されます。",
+				"python.hint": "既定のオフでは run_code は公式の Node/TypeScript バックエンドを使い、公式の構成とバイト単位で一致します。オンにすると dsh の実験的 CPython バックエンドに切り替わり、run_code の言語・生成される SDK プロンプト・ツール表示も Python に変わります。POSIX 環境と CPython ≥ 3.10 が必要で（Windows では利用不可）。反映には dsh の再起動が必要です。dsh-gitbash-shell のカードは同じ状態を読み書きするため、どちらで変更しても両方に反映されます。 このバックエンドを提供するのは 0.2.2 世代のみです。0.3.0 以降のホストではこのスイッチは効果がなく、run_code は常に公式の Node/TypeScript バックエンドを使います。",
 			},
 			/* locale: ko */
 			ko: {
@@ -179,7 +179,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code 백엔드",
 				"python.on": "Python(실험적)",
 				"python.off": "Node / TypeScript(기본값)",
-				"python.hint": "기본값인 꺼짐 상태에서 run_code는 공식 Node/TypeScript 백엔드를 사용하며 공식 구성과 바이트 단위로 동일합니다. 켜면 dsh의 실험적 CPython 백엔드로 바뀌고 run_code의 언어, 생성되는 SDK 프롬프트, 도구 표시도 Python으로 전환됩니다. POSIX 플랫폼과 CPython ≥ 3.10이 필요하며(Windows에서는 사용 불가). dsh를 재시작해야 적용됩니다. dsh-gitbash-shell의 카드는 같은 상태를 읽고 쓰므로 어느 쪽에서 바꾸든 양쪽에 반영됩니다.",
+				"python.hint": "기본값인 꺼짐 상태에서 run_code는 공식 Node/TypeScript 백엔드를 사용하며 공식 구성과 바이트 단위로 동일합니다. 켜면 dsh의 실험적 CPython 백엔드로 바뀌고 run_code의 언어, 생성되는 SDK 프롬프트, 도구 표시도 Python으로 전환됩니다. POSIX 플랫폼과 CPython ≥ 3.10이 필요하며(Windows에서는 사용 불가). dsh를 재시작해야 적용됩니다. dsh-gitbash-shell의 카드는 같은 상태를 읽고 쓰므로 어느 쪽에서 바꾸든 양쪽에 반영됩니다. 이 백엔드는 0.2.2 세대에서만 제공됩니다. 0.3.0 이상 호스트에서는 이 스위치가 적용되지 않으며 run_code는 항상 공식 Node/TypeScript 백엔드를 사용합니다.",
 			},
 			/* locale: de */
 			de: {
@@ -194,7 +194,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code-Backend",
 				"python.on": "Python (experimentell)",
 				"python.off": "Node / TypeScript (Standard)",
-				"python.hint": "Im ausgeschalteten Standardzustand nutzt run_code das offizielle Node/TypeScript-Backend und entspricht byteweise der offiziellen Zusammensetzung; eingeschaltet wechselt es auf das experimentelle CPython-Backend von dsh, womit auch Sprache, generierter SDK-Prompt und Werkzeugdarstellung von run_code auf Python umstellen. Erforderlich sind eine POSIX-Plattform und CPython ≥ 3.10 (unter Windows nicht verfügbar). Wirksam nach einem Neustart von dsh; die Karte von dsh-gitbash-shell liest und schreibt denselben Zustand, eine Änderung auf einer Seite wirkt auf beide.",
+				"python.hint": "Im ausgeschalteten Standardzustand nutzt run_code das offizielle Node/TypeScript-Backend und entspricht byteweise der offiziellen Zusammensetzung; eingeschaltet wechselt es auf das experimentelle CPython-Backend von dsh, womit auch Sprache, generierter SDK-Prompt und Werkzeugdarstellung von run_code auf Python umstellen. Erforderlich sind eine POSIX-Plattform und CPython ≥ 3.10 (unter Windows nicht verfügbar). Wirksam nach einem Neustart von dsh; die Karte von dsh-gitbash-shell liest und schreibt denselben Zustand, eine Änderung auf einer Seite wirkt auf beide. Dieses Backend gibt es nur in der 0.2.2-Generation; unter 0.3.0 und neueren Hosts hat dieser Schalter keine Wirkung, run_code nutzt dort immer das offizielle Node/TypeScript-Backend.",
 			},
 			/* locale: fr */
 			fr: {
@@ -209,7 +209,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend run_code",
 				"python.on": "Python (expérimental)",
 				"python.off": "Node / TypeScript (par défaut)",
-				"python.hint": "Désactivé (par défaut), run_code utilise le backend officiel Node/TypeScript, identique octet pour octet à la composition officielle ; activé, il passe au backend CPython expérimental de dsh, ce qui bascule aussi la langue, l'invite SDK générée et la présentation des outils de run_code vers Python. Il faut une plateforme POSIX et CPython ≥ 3.10 (indisponible sous Windows). Prend effet après un redémarrage de dsh ; la carte de dsh-gitbash-shell lit et écrit le même état, toute modification d'un côté s'applique aux deux.",
+				"python.hint": "Désactivé (par défaut), run_code utilise le backend officiel Node/TypeScript, identique octet pour octet à la composition officielle ; activé, il passe au backend CPython expérimental de dsh, ce qui bascule aussi la langue, l'invite SDK générée et la présentation des outils de run_code vers Python. Il faut une plateforme POSIX et CPython ≥ 3.10 (indisponible sous Windows). Prend effet après un redémarrage de dsh ; la carte de dsh-gitbash-shell lit et écrit le même état, toute modification d'un côté s'applique aux deux. Ce backend n'est disponible que dans la génération 0.2.2 ; sur les hôtes 0.3.0 et plus récents, ce commutateur n'a aucun effet et run_code utilise toujours le backend officiel Node/TypeScript.",
 			},
 			/* locale: ru */
 			ru: {
@@ -224,7 +224,7 @@ window.__ModuleLoader__.load({
 				"python.label": "бэкенд run_code",
 				"python.on": "Python (экспериментальный)",
 				"python.off": "Node / TypeScript (по умолчанию)",
-				"python.hint": "В выключенном состоянии (по умолчанию) run_code использует официальный бэкенд Node/TypeScript и побайтно совпадает с официальной композицией; при включении выбирается экспериментальный бэкенд CPython от dsh, и язык, генерируемая подсказка SDK и представление инструментов run_code тоже переходят на Python. Требуются платформа POSIX и CPython ≥ 3.10 (в Windows недоступно). Вступает в силу после перезапуска dsh; карточка dsh-gitbash-shell читает и записывает то же состояние, изменение с любой стороны применяется к обеим.",
+				"python.hint": "В выключенном состоянии (по умолчанию) run_code использует официальный бэкенд Node/TypeScript и побайтно совпадает с официальной композицией; при включении выбирается экспериментальный бэкенд CPython от dsh, и язык, генерируемая подсказка SDK и представление инструментов run_code тоже переходят на Python. Требуются платформа POSIX и CPython ≥ 3.10 (в Windows недоступно). Вступает в силу после перезапуска dsh; карточка dsh-gitbash-shell читает и записывает то же состояние, изменение с любой стороны применяется к обеим. Этот бэкенд доступен только в поколении 0.2.2; на хостах 0.3.0 и новее этот переключатель не действует, и run_code всегда использует официальный бэкенд Node/TypeScript.",
 			},
 			/* locale: pt */
 			pt: {
@@ -239,7 +239,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend do run_code",
 				"python.on": "Python (experimental)",
 				"python.off": "Node / TypeScript (padrão)",
-				"python.hint": "Desligado (padrão), o run_code usa o backend oficial Node/TypeScript, idêntico byte a byte à composição oficial; ligado, passa para o backend CPython experimental do dsh, o que também muda a linguagem, o prompt de SDK gerado e a apresentação de ferramentas do run_code para Python. Exige plataforma POSIX e CPython ≥ 3.10 (indisponível no Windows). Passa a valer após reiniciar o dsh; o cartão do dsh-gitbash-shell lê e grava o mesmo estado, alterações de qualquer lado aplicam-se aos dois.",
+				"python.hint": "Desligado (padrão), o run_code usa o backend oficial Node/TypeScript, idêntico byte a byte à composição oficial; ligado, passa para o backend CPython experimental do dsh, o que também muda a linguagem, o prompt de SDK gerado e a apresentação de ferramentas do run_code para Python. Exige plataforma POSIX e CPython ≥ 3.10 (indisponível no Windows). Passa a valer após reiniciar o dsh; o cartão do dsh-gitbash-shell lê e grava o mesmo estado, alterações de qualquer lado aplicam-se aos dois. Este backend está disponível somente na geração 0.2.2; em hosts 0.3.0 e mais recentes, esta chave não tem efeito e o run_code sempre usa o backend oficial Node/TypeScript.",
 			},
 			/* locale: it */
 			it: {
@@ -254,7 +254,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend run_code",
 				"python.on": "Python (sperimentale)",
 				"python.off": "Node / TypeScript (predefinito)",
-				"python.hint": "Spento (predefinito), run_code usa il backend ufficiale Node/TypeScript, identico byte per byte alla composizione ufficiale; acceso passa al backend CPython sperimentale di dsh, che sposta in Python anche linguaggio, prompt SDK generato e presentazione degli strumenti di run_code. Richiede piattaforma POSIX e CPython ≥ 3.10 (non disponibile su Windows). Ha effetto dopo il riavvio di dsh; la scheda di dsh-gitbash-shell legge e scrive lo stesso stato, una modifica su un lato vale per entrambi.",
+				"python.hint": "Spento (predefinito), run_code usa il backend ufficiale Node/TypeScript, identico byte per byte alla composizione ufficiale; acceso passa al backend CPython sperimentale di dsh, che sposta in Python anche linguaggio, prompt SDK generato e presentazione degli strumenti di run_code. Richiede piattaforma POSIX e CPython ≥ 3.10 (non disponibile su Windows). Ha effetto dopo il riavvio di dsh; la scheda di dsh-gitbash-shell legge e scrive lo stesso stato, una modifica su un lato vale per entrambi. Questo backend è disponibile solo nella generazione 0.2.2; su host 0.3.0 e successivi questo interruttore non ha effetto e run_code usa sempre il backend ufficiale Node/TypeScript.",
 			},
 			/* locale: nl */
 			nl: {
@@ -269,7 +269,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code-backend",
 				"python.on": "Python (experimenteel)",
 				"python.off": "Node / TypeScript (standaard)",
-				"python.hint": "Uit (standaard) gebruikt run_code de officiële Node/TypeScript-backend, byte voor byte gelijk aan de officiële samenstelling; aan schakelt over op de experimentele CPython-backend van dsh, waardoor ook de taal, de gegenereerde SDK-prompt en de weergave van de hulpmiddelen van run_code naar Python gaan. Vereist een POSIX-platform en CPython ≥ 3.10 (niet beschikbaar op Windows). Geldt na het herstarten van dsh; de kaart van dsh-gitbash-shell leest en schrijft dezelfde status, een wijziging aan één kant geldt voor beide.",
+				"python.hint": "Uit (standaard) gebruikt run_code de officiële Node/TypeScript-backend, byte voor byte gelijk aan de officiële samenstelling; aan schakelt over op de experimentele CPython-backend van dsh, waardoor ook de taal, de gegenereerde SDK-prompt en de weergave van de hulpmiddelen van run_code naar Python gaan. Vereist een POSIX-platform en CPython ≥ 3.10 (niet beschikbaar op Windows). Geldt na het herstarten van dsh; de kaart van dsh-gitbash-shell leest en schrijft dezelfde status, een wijziging aan één kant geldt voor beide. Deze backend is alleen beschikbaar in de 0.2.2-generatie; op 0.3.0 en nieuwere hosts heeft deze schakelaar geen effect en gebruikt run_code altijd de officiële Node/TypeScript-backend.",
 			},
 			/* locale: pl */
 			pl: {
@@ -284,7 +284,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend run_code",
 				"python.on": "Python (eksperymentalny)",
 				"python.off": "Node / TypeScript (domyślnie)",
-				"python.hint": "Wyłączone (domyślnie) oznacza, że run_code korzysta z oficjalnego backendu Node/TypeScript, zgodnego bajt w bajt z oficjalną kompozycją; włączenie przełącza na eksperymentalny backend CPython z dsh, co przenosi też język, generowany prompt SDK i prezentację narzędzi run_code na Pythona. Wymaga platformy POSIX i CPython ≥ 3.10 (niedostępne w Windows). Działa po ponownym uruchomieniu dsh; karta dsh-gitbash-shell czyta i zapisuje ten sam stan, zmiana po dowolnej stronie obowiązuje obie.",
+				"python.hint": "Wyłączone (domyślnie) oznacza, że run_code korzysta z oficjalnego backendu Node/TypeScript, zgodnego bajt w bajt z oficjalną kompozycją; włączenie przełącza na eksperymentalny backend CPython z dsh, co przenosi też język, generowany prompt SDK i prezentację narzędzi run_code na Pythona. Wymaga platformy POSIX i CPython ≥ 3.10 (niedostępne w Windows). Działa po ponownym uruchomieniu dsh; karta dsh-gitbash-shell czyta i zapisuje ten sam stan, zmiana po dowolnej stronie obowiązuje obie. Ten backend jest dostępny tylko w generacji 0.2.2; na hostach 0.3.0 i nowszych ten przełącznik nie działa, a run_code zawsze korzysta z oficjalnego backendu Node/TypeScript.",
 			},
 			/* locale: sv */
 			sv: {
@@ -299,7 +299,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code-backend",
 				"python.on": "Python (experimentell)",
 				"python.off": "Node / TypeScript (standard)",
-				"python.hint": "Avstängt (standard) använder run_code den officiella Node/TypeScript-backenden, byte för byte identisk med den officiella kompositionen; på slår den om till dsh:s experimentella CPython-backend, vilket även flyttar run_codes språk, genererade SDK-prompt och verktygspresentation till Python. Kräver POSIX-plattform och CPython ≥ 3.10 (ej tillgängligt i Windows). Gäller efter omstart av dsh; dsh-gitbash-shells kort läser och skriver samma tillstånd, en ändring på ena sidan gäller båda.",
+				"python.hint": "Avstängt (standard) använder run_code den officiella Node/TypeScript-backenden, byte för byte identisk med den officiella kompositionen; på slår den om till dsh:s experimentella CPython-backend, vilket även flyttar run_codes språk, genererade SDK-prompt och verktygspresentation till Python. Kräver POSIX-plattform och CPython ≥ 3.10 (ej tillgängligt i Windows). Gäller efter omstart av dsh; dsh-gitbash-shells kort läser och skriver samma tillstånd, en ändring på ena sidan gäller båda. Den här backenden finns bara i generation 0.2.2; på 0.3.0 och nyare värdar har den här reglaget ingen effekt och run_code använder alltid den officiella Node/TypeScript-backenden.",
 			},
 			/* locale: tr */
 			tr: {
@@ -314,7 +314,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code arka ucu",
 				"python.on": "Python (deneysel)",
 				"python.off": "Node / TypeScript (varsayılan)",
-				"python.hint": "Kapalıyken (varsayılan) run_code resmî Node/TypeScript arka ucunu kullanır ve resmî bileşimle bayt bayt aynıdır; açıldığında dsh'nin deneysel CPython arka ucuna geçer ve run_code'un dili, üretilen SDK istemi ve araç sunumu da Python'a döner. POSIX platformu ve CPython ≥ 3.10 gerektirir (Windows'ta kullanılamaz). dsh yeniden başlatıldıktan sonra geçerli olur; dsh-gitbash-shell kartı aynı durumu okur ve yazar, bir taraftaki değişiklik ikisine de uygulanır.",
+				"python.hint": "Kapalıyken (varsayılan) run_code resmî Node/TypeScript arka ucunu kullanır ve resmî bileşimle bayt bayt aynıdır; açıldığında dsh'nin deneysel CPython arka ucuna geçer ve run_code'un dili, üretilen SDK istemi ve araç sunumu da Python'a döner. POSIX platformu ve CPython ≥ 3.10 gerektirir (Windows'ta kullanılamaz). dsh yeniden başlatıldıktan sonra geçerli olur; dsh-gitbash-shell kartı aynı durumu okur ve yazar, bir taraftaki değişiklik ikisine de uygulanır. Bu arka uç yalnızca 0.2.2 neslinde bulunur; 0.3.0 ve daha yeni ana makinelerde bu anahtar etkisizdir ve run_code her zaman resmî Node/TypeScript arka ucunu kullanır.",
 			},
 			/* locale: id */
 			id: {
@@ -329,7 +329,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend run_code",
 				"python.on": "Python (eksperimental)",
 				"python.off": "Node / TypeScript (bawaan)",
-				"python.hint": "Saat mati (bawaan), run_code memakai backend Node/TypeScript resmi, identik byte demi byte dengan komposisi resmi; saat dinyalakan, beralih ke backend CPython eksperimental dsh, yang juga memindahkan bahasa, prompt SDK yang dihasilkan, dan penyajian alat run_code ke Python. Memerlukan platform POSIX dan CPython ≥ 3.10 (tidak tersedia di Windows). Berlaku setelah dsh dimulai ulang; kartu dsh-gitbash-shell membaca dan menulis status yang sama, perubahan di satu sisi berlaku untuk keduanya.",
+				"python.hint": "Saat mati (bawaan), run_code memakai backend Node/TypeScript resmi, identik byte demi byte dengan komposisi resmi; saat dinyalakan, beralih ke backend CPython eksperimental dsh, yang juga memindahkan bahasa, prompt SDK yang dihasilkan, dan penyajian alat run_code ke Python. Memerlukan platform POSIX dan CPython ≥ 3.10 (tidak tersedia di Windows). Berlaku setelah dsh dimulai ulang; kartu dsh-gitbash-shell membaca dan menulis status yang sama, perubahan di satu sisi berlaku untuk keduanya. Backend ini hanya tersedia pada generasi 0.2.2; di host 0.3.0 dan yang lebih baru, sakelar ini tidak berpengaruh dan run_code selalu memakai backend Node/TypeScript resmi.",
 			},
 			/* locale: vi */
 			vi: {
@@ -344,7 +344,7 @@ window.__ModuleLoader__.load({
 				"python.label": "backend run_code",
 				"python.on": "Python (thử nghiệm)",
 				"python.off": "Node / TypeScript (mặc định)",
-				"python.hint": "Khi tắt (mặc định), run_code dùng backend Node/TypeScript chính thức, giống từng byte với tổ hợp chính thức; khi bật, nó chuyển sang backend CPython thử nghiệm của dsh, đồng thời đưa ngôn ngữ, lời nhắc SDK được tạo và cách trình bày công cụ của run_code sang Python. Cần nền tảng POSIX và CPython ≥ 3.10 (không khả dụng trên Windows). Có hiệu lực sau khi khởi động lại dsh; thẻ của dsh-gitbash-shell đọc và ghi cùng một trạng thái, thay đổi ở một bên áp dụng cho cả hai.",
+				"python.hint": "Khi tắt (mặc định), run_code dùng backend Node/TypeScript chính thức, giống từng byte với tổ hợp chính thức; khi bật, nó chuyển sang backend CPython thử nghiệm của dsh, đồng thời đưa ngôn ngữ, lời nhắc SDK được tạo và cách trình bày công cụ của run_code sang Python. Cần nền tảng POSIX và CPython ≥ 3.10 (không khả dụng trên Windows). Có hiệu lực sau khi khởi động lại dsh; thẻ của dsh-gitbash-shell đọc và ghi cùng một trạng thái, thay đổi ở một bên áp dụng cho cả hai. Backend này chỉ có ở thế hệ 0.2.2; trên các host 0.3.0 và mới hơn, công tắc này không có hiệu lực và run_code luôn dùng backend Node/TypeScript chính thức.",
 			},
 			/* locale: ar */
 			ar: {
@@ -359,7 +359,7 @@ window.__ModuleLoader__.load({
 				"python.label": "خلفية run_code",
 				"python.on": "Python (تجريبي)",
 				"python.off": "Node / TypeScript (افتراضي)",
-				"python.hint": "عند الإيقاف (الافتراضي) يستخدم run_code خلفية Node/TypeScript الرسمية، مطابقة بايت ببايت للتكوين الرسمي؛ وعند التشغيل ينتقل إلى خلفية CPython التجريبية من dsh، ما ينقل أيضًا لغة run_code ومطالبة SDK المولّدة وعرض الأدوات إلى Python. يتطلب منصة POSIX وCPython ≥ 3.10 (غير متاح على Windows). يسري بعد إعادة تشغيل dsh؛ بطاقة dsh-gitbash-shell تقرأ وتكتب الحالة نفسها، فأي تغيير من أي جانب يسري على الجانبين.",
+				"python.hint": "عند الإيقاف (الافتراضي) يستخدم run_code خلفية Node/TypeScript الرسمية، مطابقة بايت ببايت للتكوين الرسمي؛ وعند التشغيل ينتقل إلى خلفية CPython التجريبية من dsh، ما ينقل أيضًا لغة run_code ومطالبة SDK المولّدة وعرض الأدوات إلى Python. يتطلب منصة POSIX وCPython ≥ 3.10 (غير متاح على Windows). يسري بعد إعادة تشغيل dsh؛ بطاقة dsh-gitbash-shell تقرأ وتكتب الحالة نفسها، فأي تغيير من أي جانب يسري على الجانبين. تتوفر هذه الخلفية في الجيل 0.2.2 فقط؛ وعلى المضيفات 0.3.0 والأحدث لا يؤثر هذا المفتاح ويستخدم run_code دائمًا خلفية Node/TypeScript الرسمية.",
 			},
 			/* locale: hi */
 			hi: {
@@ -374,7 +374,7 @@ window.__ModuleLoader__.load({
 				"python.label": "run_code बैकएंड",
 				"python.on": "Python (प्रयोगात्मक)",
 				"python.off": "Node / TypeScript (डिफ़ॉल्ट)",
-				"python.hint": "बंद (डिफ़ॉल्ट) रहने पर run_code आधिकारिक Node/TypeScript बैकएंड इस्तेमाल करता है, जो आधिकारिक संरचना से बाइट-दर-बाइट मेल खाता है; चालू करने पर यह dsh के प्रयोगात्मक CPython बैकएंड पर चला जाता है, जिससे run_code की भाषा, बनाया गया SDK प्रॉम्प्ट और टूल प्रस्तुति भी Python पर चली जाती है। इसके लिए POSIX प्लेटफ़ॉर्म और CPython ≥ 3.10 चाहिए (Windows पर उपलब्ध नहीं)। dsh को फिर से शुरू करने पर लागू होता है; dsh-gitbash-shell का कार्ड वही स्थिति पढ़ता और लिखता है, किसी भी ओर का बदलाव दोनों पर लागू होता है।",
+				"python.hint": "बंद (डिफ़ॉल्ट) रहने पर run_code आधिकारिक Node/TypeScript बैकएंड इस्तेमाल करता है, जो आधिकारिक संरचना से बाइट-दर-बाइट मेल खाता है; चालू करने पर यह dsh के प्रयोगात्मक CPython बैकएंड पर चला जाता है, जिससे run_code की भाषा, बनाया गया SDK प्रॉम्प्ट और टूल प्रस्तुति भी Python पर चली जाती है। इसके लिए POSIX प्लेटफ़ॉर्म और CPython ≥ 3.10 चाहिए (Windows पर उपलब्ध नहीं)। dsh को फिर से शुरू करने पर लागू होता है; dsh-gitbash-shell का कार्ड वही स्थिति पढ़ता और लिखता है, किसी भी ओर का बदलाव दोनों पर लागू होता है। यह बैकएंड केवल 0.2.2 पीढ़ी में उपलब्ध है; 0.3.0 और नए होस्ट पर यह स्विच प्रभावी नहीं होता और run_code हमेशा आधिकारिक Node/TypeScript बैकएंड का उपयोग करता है।",
 			},
 			/* locale: th */
 			th: {
@@ -389,7 +389,7 @@ window.__ModuleLoader__.load({
 				"python.label": "แบ็กเอนด์ run_code",
 				"python.on": "Python (ทดลอง)",
 				"python.off": "Node / TypeScript (ค่าเริ่มต้น)",
-				"python.hint": "เมื่อปิด (ค่าเริ่มต้น) run_code จะใช้แบ็กเอนด์ Node/TypeScript อย่างเป็นทางการ ซึ่งเหมือนกับการประกอบทางการทุกไบต์ เมื่อเปิดจะเปลี่ยนไปใช้แบ็กเอนด์ CPython ทดลองของ dsh ซึ่งย้ายภาษา พรอมป์ต์ SDK ที่สร้างขึ้น และการนำเสนอเครื่องมือของ run_code ไปเป็น Python ด้วย ต้องใช้แพลตฟอร์ม POSIX และ CPython ≥ 3.10 (ใช้ไม่ได้บน Windows) มีผลหลังรีสตาร์ต dsh การ์ดของ dsh-gitbash-shell อ่านและเขียนสถานะเดียวกัน การเปลี่ยนฝั่งใดมีผลทั้งสองฝั่ง",
+				"python.hint": "เมื่อปิด (ค่าเริ่มต้น) run_code จะใช้แบ็กเอนด์ Node/TypeScript อย่างเป็นทางการ ซึ่งเหมือนกับการประกอบทางการทุกไบต์ เมื่อเปิดจะเปลี่ยนไปใช้แบ็กเอนด์ CPython ทดลองของ dsh ซึ่งย้ายภาษา พรอมป์ต์ SDK ที่สร้างขึ้น และการนำเสนอเครื่องมือของ run_code ไปเป็น Python ด้วย ต้องใช้แพลตฟอร์ม POSIX และ CPython ≥ 3.10 (ใช้ไม่ได้บน Windows) มีผลหลังรีสตาร์ต dsh การ์ดของ dsh-gitbash-shell อ่านและเขียนสถานะเดียวกัน การเปลี่ยนฝั่งใดมีผลทั้งสองฝั่ง แบ็กเอนด์นี้มีเฉพาะในรุ่น 0.2.2 เท่านั้น บนโฮสต์ 0.3.0 และใหม่กว่า สวิตช์นี้ไม่มีผล และ run_code จะใช้แบ็กเอนด์ Node/TypeScript อย่างเป็นทางการเสมอ",
 			},
 		};
 

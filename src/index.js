@@ -13,15 +13,15 @@
  * `ctx.agentPresets.register()` whose rows come from src/composition.js (the
  * committed, reviewable data: the shipped `ptc` preset rows plus the `cordis`
  * persona / `tool-cordis` row / skill config). The rows follow the PROBED host
- * generation (see {@link probeHostEra}): legacy (0.2.2 line) or modern (0.3.0
- * line), each locked by a committed fixture. Progressive skills resolve live
- * beside @deepseek-ai/dsh-agent-preset, so preset-authoring guidance tracks
- * the deployment instead of a frozen snapshot. The registration re-runs when
- * the pythonRuntime knob flips (loader/volatile-update on this row); new
- * sessions pick it up immediately, sessions pinned to the preset keep their
- * revision until recomposed. The 0.3.0 line does not provide the experimental
- * Python PTC backend, so the knob is forced OFF there and the boot snapshot is
- * cleared (see runDeclarativeEra).
+ * generation (see {@link probeHostEra}): legacy (0.2.2 line), modern (0.3.0
+ * line) or next (0.4.0 line), each locked by a committed fixture. Progressive
+ * skills resolve live beside @deepseek-ai/dsh-agent-preset, so preset-authoring
+ * guidance tracks the deployment instead of a frozen snapshot. The registration
+ * re-runs when the pythonRuntime knob flips (loader/volatile-update on this
+ * row); new sessions pick it up immediately, sessions pinned to the preset keep
+ * their revision until recomposed. Only the legacy line provides the
+ * experimental Python PTC backend; on the other lines the knob is forced OFF
+ * and the boot snapshot is cleared (see runDeclarativeEra).
  *
  * On startup the plugin also cleans up a materialized preset tree under
  * ~/.dsh/.agent-presets/ptc-cordis when the marker proves it untouched
@@ -581,10 +581,11 @@ function cleanupLegacyTree() {
 /**
  * Probe the host preset deltas for the composition.
  *
- * `timeContext` / `toolSchedule` / `pluginMarket` gate official rows:
- * `time-context` (durable clock readings), `tool-schedule` (the reminder
- * tools), and `tool-plugin-market` (mounted after `tool-plugin-manager`; the
- * subagent row carries no `schedule_*` filter).
+ * `progressUpdates` / `timeContext` / `toolSchedule` / `pluginMarket` gate
+ * official rows: `progress-updates` (assistant progress updates, placed right
+ * after persona), `time-context` (durable clock readings), `tool-schedule`
+ * (the reminder tools), and `tool-plugin-market` (mounted after
+ * `tool-plugin-manager`; the subagent row carries no `schedule_*` filter).
  *
  * `executorPlugin` marks the executor tool-execution architecture: the
  * `tool-executor-native` / `tool-executor-ptc` packages exist, PTC mounts the
@@ -602,16 +603,19 @@ function cleanupLegacyTree() {
  * Probed once per boot; the profile's package set does not change under a
  * running host.
  *
- * The office probe is generation-specific: the 0.3.0 line uses
+ * The office probe is generation-specific: the 0.3.0 line and later use
  * `@deepseek-ai/dsh-tool-document`, the 0.2.2 line uses
- * `@deepseek-ai/dsh-tool-office`. The caller passes the era from
+ * `@deepseek-ai/dsh-tool-office`. `progressUpdates` probes
+ * `@deepseek-ai/dsh-progress-updates`, which the 0.4.0 line carries. The
+ * caller passes the era from
  * {@link probeHostEra} so the probe and the composition can never disagree.
  * @param {object} ctx - cordis context (any fiber of the running host).
  * @param {Function} [resolve] - predicate override for tests; receives a
  *   package specifier, resolves like `require.resolve`, returns boolean.
- * @param {'legacy'|'modern'} [era] - the probed host generation.
- * @returns {Promise<{timeContext: boolean, toolSchedule: boolean,
- *   pluginMarket: boolean, office: boolean, profileContext: boolean}>}
+ * @param {'legacy'|'modern'|'next'} [era] - the probed host generation.
+ * @returns {Promise<{progressUpdates: boolean, timeContext: boolean,
+ *   toolSchedule: boolean, pluginMarket: boolean, office: boolean,
+ *   profileContext: boolean}>}
  */
 export async function probeHostExtras(ctx, resolve, era = 'legacy') {
   let ok = resolve
@@ -626,8 +630,9 @@ export async function probeHostExtras(ctx, resolve, era = 'legacy') {
       ok = () => false
     }
   }
-  const officePackage = era === 'modern' ? '@deepseek-ai/dsh-tool-document' : '@deepseek-ai/dsh-tool-office'
-  const [timeContext, toolSchedule, pluginMarket, office] = await Promise.all([
+  const officePackage = era === 'legacy' ? '@deepseek-ai/dsh-tool-office' : '@deepseek-ai/dsh-tool-document'
+  const [progressUpdates, timeContext, toolSchedule, pluginMarket, office] = await Promise.all([
+    Promise.resolve(era === 'next' && safe(ok, '@deepseek-ai/dsh-progress-updates')).then(Boolean),
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-time-context')).then(Boolean),
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-tool-schedule')).then(Boolean),
     Promise.resolve(safe(ok, '@deepseek-ai/dsh-plugin-market/tools')).then(Boolean),
@@ -642,28 +647,31 @@ export async function probeHostExtras(ctx, resolve, era = 'legacy') {
   } catch {
     profileContext = false
   }
-  return { timeContext, toolSchedule, pluginMarket, office, profileContext }
+  return { progressUpdates, timeContext, toolSchedule, pluginMarket, office, profileContext }
 }
 
 /**
  * Which preset-row generation this host ships. The SAME plugin must register
- * a mountable composition on BOTH supported lines:
+ * a mountable composition on every supported line:
  *
  *   - 'legacy' — 0.2.2 line: the preset-scoped PTC executor package is
  *     `@deepseek-ai/dsh-tool-executor-ptc`;
  *   - 'modern' — 0.3.0 line: `@deepseek-ai/dsh-tool-registry-ptc`, plus
  *     `tool-document`, a bare `tool-fs` (no applyPatch config), and
- *     `tool-skill.excludedSkills`.
+ *     `tool-skill.excludedSkills`;
+ *   - 'next' — 0.4.0 line: adds `@deepseek-ai/dsh-progress-updates` and
+ *     removes the workflow engine, so the subagent rows sit at the root.
  *
  * A preset row whose package does not resolve rejects the WHOLE mount, so the
  * generation must be decided BEFORE pluginsFor runs. Both PTC executor
- * packages are host-plane packages on exactly one line each, which makes them
- * the cleanest probe. When neither resolves (an exotic or broken deployment)
- * the answer is 'legacy' and the mount behaves as it would without the probe.
+ * generation marker is a host-plane package: `@deepseek-ai/dsh-progress-updates`
+ * on the 0.4.0 line, the renamed executor/office packages on the 0.3.0 line.
+ * When no marker resolves (an exotic or broken deployment) the answer is
+ * 'legacy' and the mount behaves as it would without the probe.
  * @param {object} ctx - cordis context (any fiber of the running host).
  * @param {Function} [resolve] - predicate override for tests; receives a
  *   package specifier, resolves like `require.resolve`, returns boolean.
- * @returns {Promise<'legacy'|'modern'>} the probed generation.
+ * @returns {Promise<'legacy'|'modern'|'next'>} the probed generation.
  */
 export async function probeHostEra(ctx, resolve) {
   let ok = resolve
@@ -678,11 +686,14 @@ export async function probeHostEra(ctx, resolve) {
       ok = () => false
     }
   }
-  // Two independent rename markers per generation: the PTC executor package
-  // (tool-registry-ptc vs tool-executor-ptc) and the office/document package
-  // (tool-document vs tool-office). Either marker is enough; a deployment that
-  // carries one but not the other (partially updated profile) is still
+  // The newest generation is checked first: a 0.4.0 host still carries the
+  // renamed PTC executor and office packages, and only it carries
+  // @deepseek-ai/dsh-progress-updates. Below it, two independent rename
+  // markers identify the 0.3.0 line (tool-registry-ptc vs
+  // tool-executor-ptc, tool-document vs tool-office). A deployment that
+  // carries one marker but not the other (partially updated profile) is still
   // classified by the first marker that resolves.
+  if (safe(ok, '@deepseek-ai/dsh-progress-updates')) return 'next'
   if (safe(ok, '@deepseek-ai/dsh-tool-registry-ptc') || safe(ok, '@deepseek-ai/dsh-tool-document')) return 'modern'
   if (safe(ok, '@deepseek-ai/dsh-tool-executor-ptc') || safe(ok, '@deepseek-ai/dsh-tool-office')) return 'legacy'
   return 'legacy'
@@ -748,40 +759,41 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
   const opsProbe = await detectOpsPresence(ctx)
   const opsPresent = opsProbe.present
   const pythonIntent = pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined)
-  // The 0.3.0 line does not ship the experimental Python PTC backend package
-  // (or the base bundle row it swapped). No row can select it there, so the
+  // Only the 0.2.2 line ships the experimental Python PTC backend package (and
+  // the base bundle row it swaps). No row can select it on later lines, so the
   // switch is forced OFF and the boot snapshot cleared: an ON snapshot carried
-  // into that host would try to drop the official Node runtime row. The rows of
-  // THIS boot are the modern ones regardless — see pluginsFor.
-  const pythonRuntimeOn = era === 'modern' ? false : pythonIntent
+  // into those hosts would try to drop the official Node runtime row. The rows
+  // of THIS boot follow the probed generation regardless — see pluginsFor.
+  const pythonRuntimeOn = era === 'legacy' ? pythonIntent : false
   const pythonSync = await syncRuntimeSnapshot(ctx, { config, pythonRuntimeOn })
-  const pythonEffective = era !== 'modern' && pythonRuntimeOn && pythonSync.applied
-  // pythonRuntime = USER INTENT on the 0.2.2 line; the peer consumes it. The
-  // 0.3.0 line has no backend to intend: reporting intent true there would
-  // make the peer wait for a restart that can never deliver Python, so the
-  // capability reads false plus an issue. pythonBackend = what actually runs
-  // NOW, which the peer gates its workflow mutex on; pythonIssue is a
-  // read-only reason.
-  const pythonIssue = era === 'modern' && pythonIntent
+  const pythonEffective = era === 'legacy' && pythonRuntimeOn && pythonSync.applied
+  // pythonRuntime = USER INTENT on the 0.2.2 line; the peer consumes it. Later
+  // lines have no backend to intend: reporting intent true there would make the
+  // peer wait for a restart that can never deliver Python, so the capability
+  // reads false plus an issue. pythonBackend = what actually runs NOW, which
+  // the peer gates its workflow mutex on; pythonIssue is a read-only reason.
+  const pythonIssue = era !== 'legacy' && pythonIntent
     ? 'this dsh line does not provide the experimental Python PTC backend — run_code uses the official Node backend'
     : (pythonSync.reason ?? '')
-  if (coverage) coverage.pythonRuntime = era === 'modern' ? false : pythonRuntimeOn
+  if (coverage) coverage.pythonRuntime = era === 'legacy' ? pythonRuntimeOn : false
   if (coverage) coverage.pythonIssue = pythonIssue
   // pythonRuntime = user intent, pythonBackend = what actually runs now; the
   // peer gates its workflow mutex on the latter so an unusable ON does not cost
   // it the workflow capability for nothing.
   if (coverage) coverage.pythonBackend = pythonEffective ? 'python' : 'node'
-  if (era === 'modern' && pythonIntent) {
+  if (era !== 'legacy' && pythonIntent) {
     console.log(TAG + ' pythonRuntime is ON but this dsh line does not provide the experimental Python PTC backend — the official Node backend stays in place and the stale switch is cleared in the boot snapshot')
   }
   let unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool, era })
   const probedRows = [
+    hostExtras.progressUpdates && 'progress-updates',
     hostExtras.timeContext && 'time-context',
     hostExtras.toolSchedule && 'tool-schedule',
     hostExtras.pluginMarket && 'plugin-market',
     hostExtras.office && 'office',
   ].filter(Boolean)
-  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (" + (era === 'modern' ? 'dsh 0.3.0-rc.1 host rows' : 'dsh 0.2.2-rc.5 host rows') + ', workflow tool permanently off, matching the official ptc preset' + (pythonEffective ? ', experimental Python backend pending restart' : '') + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
+  const rowsLabel = era === 'next' ? 'dsh 0.4.0-alpha.1 host rows' : era === 'modern' ? 'dsh 0.3.0-rc.1 host rows' : 'dsh 0.2.2-rc.5 host rows'
+  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (" + rowsLabel + ', workflow tool permanently off, matching the official ptc preset' + (pythonEffective ? ', experimental Python backend pending restart' : '') + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
     + (peerPwshTool ? ', peer pwsh switch ON — pwsh row kept' : '') + (probedRows.length ? ', optional rows: ' + probedRows.join(' + ') : '') + ')')
   ctx.effect(() => () => { void unregister() }, 'dsh-ptc-cordis-preset: declarative preset registration')
 
@@ -794,7 +806,7 @@ async function runDeclarativeEra(ctx, config, coverage, era = 'legacy') {
 
         let changed = false
         let nextPythonEffective = pythonEffective
-        if (touchedPython && era === 'modern') {
+        if (touchedPython && era !== 'legacy') {
           // No Python backend exists on this host generation: flipping the
           // knob changes nothing about the rows, so never re-register (that
           // would merely churn the roster revision) and never write an ON
@@ -869,7 +881,7 @@ export async function apply(ctx, config) {
   }
 
   // ── cooperation capability for dsh-gitbash-shell ────────────────────────────
-  // Published on BOTH host generations and before either branch below, so the
+  // Published on every host generation and before either branch below, so the
   // peer's dedupe decision never depends on row activation order. The probe is
   // bounded (1s); the promise is awaited only where the mutable capability
   // object is needed to carry a later pythonRuntime flip.
@@ -884,7 +896,7 @@ export async function apply(ctx, config) {
     era = 'legacy'
   }
   const pythonIntent = pythonRuntimeOf(config ? valueOf(config.pythonRuntime) : undefined)
-  const coveragePromise = publishPresetCoverage(ctx, era === 'modern' ? false : pythonIntent)
+  const coveragePromise = publishPresetCoverage(ctx, era === 'legacy' ? pythonIntent : false)
 
   // The preset is registered through the declarative registry; this plugin
   // writes no directory preset.

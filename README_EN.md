@@ -6,15 +6,15 @@
 
 > Creation mode on top of PTC mode — the missing fourth combination for [DeepSeek Harness (DSH)](https://www.npmjs.com/package/@deepseek-ai/dsh): **Code Mode tool composition × creation capabilities**.
 
-DSH ships Standard (`standard`), PTC (`ptc` — Standard plus Code Mode SDK tool presentation, where multi-step operations compose into one program), Minimal (`minimal`), and Creation (`cordis` — Standard plus read-only runtime inspection and preset-authoring guidance). The 0.3.0 line also ships Chat (`chat`).
+DSH ships Standard (`standard`), PTC (`ptc` — Standard plus Code Mode SDK tool presentation, where multi-step operations compose into one program), Minimal (`minimal`), and Creation (`cordis` — Standard plus read-only runtime inspection and preset-authoring guidance). It also ships Chat (`chat`).
 
 The shipped Creation mode is built on **Standard**. This plugin supplies the missing cell: **PTC Creation mode** (`ptc-cordis`) — everything in PTC mode unchanged, plus every Creation-mode addition:
 
 - **🧬 Runtime inspection** — `cordis_inspect`: read host/client providers, their methods and input schemas; author and install plugins through Plugin Manager
 - **📐 Two-planes guidance** — host-composition vs agent-preset ownership rules, loaded on demand by the travelling authoring skills
 - **📚 Composition-authoring skills travel with the preset** — `editing-cordis-compositions` / `cordis-plugin-development`
-- **⏰🔔 Official rows ride along** — `time-context`, `tool-schedule`, `tool-plugin-market` and the office row (`tool-office` on the 0.2.2 line / `tool-document` on the 0.3.0 line) join only when their packages resolve from the host; manager/market follow the live `profileContext` service
-- **🚫 The workflow tool is never offered** — matching the official PTC mode. The `workflow-ptc` / `tool-workflow` rows stay in the composition but permanently disabled, so alignment diffs remain row-for-row. Sub-agent orchestration and parallel calls stay available inside `run_code`
+- **⏰🔔 Official rows ride along** — `progress-updates` (0.4.0 line), `time-context`, `tool-schedule`, `tool-plugin-market` and the office row (`tool-office` on the 0.2.2 line / `tool-document` on the 0.3.0 and 0.4.0 lines) join only when their packages resolve from the host; manager/market follow the live `profileContext` service
+- **🚫 The workflow tool is never offered** — matching the official PTC mode. The 0.4.0 composition contains no workflow rows; the 0.2.2 / 0.3.0 compositions keep `workflow-ptc` / `tool-workflow` permanently disabled so their alignment diffs remain row-for-row. Subagent control and delegation rows sit at the root on the 0.4.0 line. Sub-agent orchestration and parallel calls stay available inside `run_code`
 
 ## Install
 
@@ -23,15 +23,15 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 # source and Releases: https://github.com/KannaKuron/dsh-ptc-cordis-preset
 ```
 
-Requires **dsh >= 0.2.2-rc.1**, and one release supports both the **dsh 0.2.2 line** (verified on 0.2.2-rc.5) and the **dsh 0.3.0 line** (verified on 0.3.0-rc.1); Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
+Requires **dsh >= 0.2.2-rc.1**; one release supports the **dsh 0.2.2 line** (verified on 0.2.2-rc.5), the **dsh 0.3.0 line** (verified on 0.3.0-rc.1) and **dsh 0.4.0-alpha.1**; Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
 
 ## How it works
 
-Presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. At startup it probes the host line first (the 0.3.0 line is detected through the `tool-registry-ptc` / `tool-document` packages, otherwise the 0.2.2 line), then registers `ptc-cordis` (composition in `src/composition.js`; the two lines differ in five row names/defaults). On the legacy line the Python-backend knob retire-then-remounts on every flip; the modern line does not provide that backend and the knob has no effect:
+Presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. At startup it probes the host line first (`progress-updates` resolving selects the `next` line; `tool-registry-ptc` / `tool-document` resolving selects the `modern` line; otherwise the `legacy` line), then registers `ptc-cordis` (composition in `src/composition.js`; `legacy`, `modern` and `next` carry their own row names/defaults). On the legacy line the Python-backend knob retire-then-remounts on every flip; the modern and next lines do not provide that backend and the knob has no effect:
 
-- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy) and `tests/fixtures/official-preset-rows.0.3.0-rc.1.json` (modern) — an upstream row add or default change turns `npm test` red immediately
+- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy), `official-preset-rows.0.3.0-rc.1.json` (modern) and `official-preset-rows.0.4.0-alpha.1.json` (next) — an upstream row add or default change turns `npm test` red immediately
 - **Skills track the deployment**: `customSkillDirs` points at the `skills/` directory beside the **installed** `@deepseek-ai/dsh-agent-preset` — no snapshot in this repo
-- **Optional rows ride a probe**: `time-context` / `tool-schedule` / `tool-plugin-market` and the office row (`tool-office` / `tool-document`, chosen per host line) join only when their packages resolve from the host's module base (`probeHostExtras`, the same base rows mount from). The `office` probe doubles as the legacy row-dialect probe: only when it resolves does `tool-subagent-control` get `interrupt: false`; any resolution failure degrades to "absent", never rejects the preset mount
+- **Optional rows ride a probe**: `progress-updates` (next line only), `time-context` / `tool-schedule` / `tool-plugin-market` and the office row (`tool-office` on the 0.2.2 line / `tool-document` on the 0.3.0 and 0.4.0 lines) join only when their packages resolve from the host's module base (`probeHostExtras`, the same base rows mount from). The `office` probe doubles as the legacy row-dialect probe: only when it resolves does legacy `tool-subagent-control` get `interrupt: false`; any resolution failure degrades to "absent", never rejects the preset mount
 - **Legacy-tree cleanup**: startup removes a stale `~/.dsh/.agent-presets/ptc-cordis/` tree only when `.plugin-managed.json` proves it untouched; an edited tree is left alone with a log line
 
 ### Update & uninstall
@@ -63,12 +63,12 @@ One entry per language lives in the `LOCALES` table in `src/client.js` (each beh
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test, 59 smoke tests (offline, no build; the count tracks npm test's own output)
+npm test   # node --test, 61 smoke tests (offline, no build; the count tracks npm test's own output)
 ```
 
 There is no build step: `src/index.js`, `src/composition.js` and `src/client.js` are the shipped artifacts.
 
-`tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy line) and `official-preset-rows.0.3.0-rc.1.json` (modern line) hold the official preset rows as **captures** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); each locks one line's declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs`, once per line: `DSH_CHECKOUT` points at the checkout and `DESKTOP_BUILD` at an installed dsh tree (the generator takes its `yaml` parser from there; the output name derives from the captured runtime).
+`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`, `official-preset-rows.0.3.0-rc.1.json` and `official-preset-rows.0.4.0-alpha.1.json` hold the official preset rows of the legacy, modern and next lines as **captures** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); each locks its line's declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs`, once per line: `DSH_CHECKOUT` points at the checkout and `DESKTOP_BUILD` at an installed dsh tree (the generator takes its `yaml` parser from there; the output name derives from the captured runtime).
 
 ## Cooperation with dsh-gitbash-shell
 
@@ -120,7 +120,7 @@ Settings → Plugins → the "PTC 创造模式" card gains a **run_code backend*
 
 Requirements and boundaries:
 
-- **Host line**: available on the **0.2.2 line only** (dsh 0.2.2-rc.5 and siblings). The **0.3.0 line does not provide the experimental backend**, so this plugin forces the Node backend there: flips only log, do not re-register and do not write an ON snapshot, and `ptcCordisPreset` reports `pythonBackend: 'node'`.
+- **Host line**: available on the **0.2.2 line only** (dsh 0.2.2-rc.5 and siblings). The **0.3.0 line and newer hosts do not provide the experimental backend**, so this plugin forces the Node backend on `modern` / `next`: flips only log, do not re-register and do not write an ON snapshot, and `ptcCordisPreset` reports `pythonBackend: 'node'`.
 - **Platform**: POSIX (macOS / Linux) only. Windows keeps the official Node backend and logs guidance.
 - **Interpreter**: CPython ≥ 3.10. The plugin probes, in order, an explicit `pythonBin` → `DSH_PYTHON` → the dsh runtime's own interpreter → common Homebrew paths → PATH → `/usr/bin/python3`, and freezes the winning absolute path for the provider.
 - **When it takes effect**: after restarting dsh — the swap happens in the profile patch layer and is evaluated at boot. The card shares one value with dsh-gitbash-shell's card.
