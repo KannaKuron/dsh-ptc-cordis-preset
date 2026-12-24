@@ -5,6 +5,18 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.33.0 — 2026-12-24
+
+**类型**:breaking(移除实验性 Python PTC 后端)
+
+- **移除 Python runtime 组件**:删除仅 dsh 0.2.2 代可用的 CPython run_code 后端实现——`src/runtime.js`、`src/python-probe.js`、`src/snapshot-path.js`、`optionalDependencies`、`schemastery`、`./runtime` export、volatile 重注册与 `ptc-cordis-runtime` 行。`apply(ctx)` 只做一次声明式注册,插件只包含 `ptc-cordis` 一个组件;run_code 始终使用宿主官方 Node/TypeScript 后端。三代 preset 行集(0.2.2-rc.5 / 0.3.0-rc.1 / 0.4.0-alpha.1)与 Git Bash 去重卡保持不变。
+- **清理设置面**:删除插件设置卡中的「run_code 后端」与 Python / CPython 选项及相关 21 门语言文案;设置卡只保留「插件联动 → 与 dsh-gitbash-shell 去重」,继续通过 `configForms` 读写对方行的 `suppressPeerCordis`。旧 profile / 配置里可能残留的 `pythonRuntime`、`pythonBin` 等字段不再读取,直接忽略;`ptcCordisPreset` capability 精确为 `{ id, gitBashActive, inlinePatched }`。
+- **文档与元数据**:README / README_EN / AGENTS 删除 run_code 后端开关、Python 探测与快照契约,改为始终官方 Node/TypeScript 后端;package.json / dsh.plugin.json 同步版本 0.33.0,package-lock 移除已删的 Python 依赖。`npm pack --dry-run` 只包含 15 个发布文件,不包含已删 runtime 源码。
+- **测试**:`npm test` = **tests 39 / pass 39 / fail 0 / skipped 0**;三代组合夹具、宿主代探测、三条 `apply()` 真 boot 路径与 Git Bash 去重卡测试全绿。新增回归断言:runtime / python-probe / snapshot-path 文件不存在,package 无 optionalDependencies、schemastery、`./runtime` export,host 无 `pythonRuntime` / `pythonBackend` / `pythonBin` / `pythonIssue` / volatile 重注册,cordis patch 只含一行 `ptc-cordis` 且无 Python 行,client 无 Python / CPython / 后端设置文案。`node --check` src/index.js、src/composition.js、src/client.js、tests/smoke.mjs 与 `git diff --check` 通过。
+- **隔离真机验证(dsh 0.4.0-alpha.1 Web)**:用 `npm pack` 的 0.33.0 tarball 与 dsh-gitbash-shell 0.61.0 tarball 装入隔离 DSH_HOME 的 web profile(41874 端口)。启动日志为 `registered declaratively (dsh 0.4.0-alpha.1 host rows, workflow tool permanently off, matching the official ptc preset, optional rows: progress-updates + time-context + tool-schedule + plugin-market + office)`;模式选择器仍显示「PTC 创造模式」;插件详情显示 `v0.33.0`,「包含的组件」共 1 个(ptc-cordis · dsh-ptc-cordis-preset · 运行中),无 runtime 组件;设置卡展开「插件联动」后只有「与 dsh-gitbash-shell 去重」分段控件,读到对方状态并默认选中「保留两个(默认)」,无 Python / run_code 后端控件;全程 0 pageerror。控制台只有 2 条 macOS 非 win32 下 `dsh-gitbash-shell/api/status` 的 404,属该 peer 的既有预期行为。
+- **范围与限制**:本轮只重跑 dsh 0.4.0-alpha.1 的隔离 Web 真机;0.2.2-rc.5 / 0.3.0-rc.1 与 Windows 旧代未重启真机复验,由三代夹具与 `apply()` 真 boot 测试背书;未复验桌面 Electron,未发起真实模型会话调用 run_code。
+- **发布**:https://github.com/KannaKuron/dsh-ptc-cordis-preset/releases/tag/v0.33.0
+
 ## v0.32.0 — 2026-12-24
 
 **类型**:feat(适配 dsh 0.4.0-alpha.1;三宿主代并存)

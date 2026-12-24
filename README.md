@@ -27,7 +27,7 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 
 ## 工作原理
 
-preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把定义注册进名录,不物化任何目录。本插件启动时先探测宿主代(`progress-updates` 包命中为 `next` 代;`tool-registry-ptc` / `tool-document` 包命中为 `modern` 代;否则为 `legacy` 代),再注册 `ptc-cordis`(组合数据在 `src/composition.js`,`legacy` / `modern` / `next` 三套行名与默认值):
+preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把定义注册进名录,不物化任何目录。本插件启动时先探测宿主代(`progress-updates` 包命中为 `next` 代;`tool-registry-ptc` / `tool-document` 包命中为 `modern` 代;否则为 `legacy` 代),再注册 `ptc-cordis`(组合数据在 `src/composition.js`,`legacy` / `modern` / `next` 三套行名与默认值)。插件只注册一次,没有自带行 Config 或设置开关:
 
 - **组合镜像**:行集与官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 逐行对齐,由 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy 代)、`official-preset-rows.0.3.0-rc.1.json`(modern 代)与 `official-preset-rows.0.4.0-alpha.1.json`(next 代)三份夹具在冒烟测试里双向锁死——官方加行/改默认值,测试立刻变红
 - **技能随部署走**:创作技能不存快照,组合行的 `customSkillDirs` 指向**本机已安装的** `@deepseek-ai/dsh-agent-preset` 旁的 `skills/` 目录,DSH 升级即自动跟随
@@ -63,7 +63,7 @@ preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把�
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test,61 项冒烟测试(无网络、无构建;数量以 npm test 输出为准)
+npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm test 输出为准)
 ```
 
 本插件无构建步骤:`src/index.js`、`src/composition.js`、`src/client.js` 等即发布产物。
@@ -111,21 +111,6 @@ npm test   # node --test,61 项冒烟测试(无网络、无构建;数量以 npm 
 
 > 若 `ptc-cordis` 目录早前由本插件物化:启动时若 `.plugin-managed.json` 判定其未被修改,会直接删除(当前宿主只读注册的 preset,不读该目录);若判定为被用户修改过,只提示、不删除;外部创建的同名目录不碰。
 
-## run_code 后端开关(默认关)
-
-设置 → 插件 → 「PTC 创造模式」卡片有一行 **run_code 后端**:
-
-- **Node / TypeScript(默认)**:run_code 使用 dsh 官方 Node PTC 后端,与官方 `ptc` 组合逐字节一致。
-- **Python(实验性)**:改用 dsh 实验性 CPython 后端 `@deepseek-ai/dsh-experimental-ptc-runtime-python`(随本插件安装)。run_code 的语言、生成的 Python SDK 提示词与工具呈现会自动切换。
-
-要求与边界:
-
-- **宿主代**:仅 **0.2.2 代**(dsh 0.2.2-rc.5 及同代版本)可用。**0.3.0 代及更新宿主不提供该实验后端**,本插件在 `modern` / `next` 代强制 Node 后端:开关翻转只记日志、不重注册、不写 ON 快照,`ptcCordisPreset` 也报 `pythonBackend: 'node'`。
-- **平台**:仅 POSIX(macOS / Linux)。Windows 上保持官方 Node 后端并在日志给出指引。
-- **解释器**:需要 CPython ≥ 3.10。插件按「显式 `pythonBin` → `DSH_PYTHON` → dsh 运行时自带 → 常见 Homebrew 路径 → PATH → `/usr/bin/python3`」逐个探测,并把胜出的绝对路径冻结给 provider。
-- **生效时机**:**重启 dsh 后生效**(切换发生在 profile patch 层,启动时求值)。卡片状态与 dsh-gitbash-shell 的设置卡共享同一份值。
-- **不可用时**:不切换后端,保持官方 Node 后端,并在宿主日志打印可执行指引。
-
 ## persistent-in-memory 执行模式(选配)
 
 官方 PTC 运行时支持两种执行模式,由 `ptc-runtime` 行的 Config 字段 `executionMode` 选择:`'per-call'`(默认)| `'persistent-in-memory'`。本插件的组合镜像官方行集,两种模式均可用;官方参考组合见 dsh 仓库 `experimental/cua-macos/examples/persistent-ptc.cordis.yml`。
@@ -133,7 +118,7 @@ npm test   # node --test,61 项冒烟测试(无网络、无构建;数量以 npm 
 - **per-call(默认)**:每次 `run_code` 都发一张**新草稿纸**——程序写完即碎,变量、函数、`import` 的模块一概不留。
 - **persistent-in-memory**:运行时切到 REPL 通道(`programFormat: 'repl'`),状态活在一块**共享白板**上——下一次调用的程序直接接着用。
 
-边界(官方 `InMemoryExecution` 语义):变量与模块**跨调用保留**;**重新声明**同名 `let` / `const` / `class` 会失败;会话升级沙箱时,内存状态随临时环境一并收走。启用入口:`ptc-runtime` 行的 Config(或按官方示例在 profile patch 写 `executionMode`),与本插件的 run_code 后端开关互不干扰。
+边界(官方 `InMemoryExecution` 语义):变量与模块**跨调用保留**;**重新声明**同名 `let` / `const` / `class` 会失败;会话升级沙箱时,内存状态随临时环境一并收走。启用入口:`ptc-runtime` 行的 Config(或按官方示例在 profile patch 写 `executionMode`)。
 
 ## 致谢与许可
 

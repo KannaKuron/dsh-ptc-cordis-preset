@@ -27,7 +27,7 @@ Requires **dsh >= 0.2.2-rc.1**; one release supports the **dsh 0.2.2 line** (ver
 
 ## How it works
 
-Presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. At startup it probes the host line first (`progress-updates` resolving selects the `next` line; `tool-registry-ptc` / `tool-document` resolving selects the `modern` line; otherwise the `legacy` line), then registers `ptc-cordis` (composition in `src/composition.js`; `legacy`, `modern` and `next` carry their own row names/defaults). On the legacy line the Python-backend knob retire-then-remounts on every flip; the modern and next lines do not provide that backend and the knob has no effect:
+Presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. At startup it probes the host line first (`progress-updates` resolving selects the `next` line; `tool-registry-ptc` / `tool-document` resolving selects the `modern` line; otherwise the `legacy` line), then registers `ptc-cordis` (composition in `src/composition.js`; `legacy`, `modern` and `next` carry their own row names/defaults). It registers once and has no row Config or settings switches:
 
 - **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy), `official-preset-rows.0.3.0-rc.1.json` (modern) and `official-preset-rows.0.4.0-alpha.1.json` (next) — an upstream row add or default change turns `npm test` red immediately
 - **Skills track the deployment**: `customSkillDirs` points at the `skills/` directory beside the **installed** `@deepseek-ai/dsh-agent-preset` — no snapshot in this repo
@@ -63,7 +63,7 @@ One entry per language lives in the `LOCALES` table in `src/client.js` (each beh
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test, 61 smoke tests (offline, no build; the count tracks npm test's own output)
+npm test   # node --test, 39 smoke tests (offline, no build; the count tracks npm test's own output)
 ```
 
 There is no build step: `src/index.js`, `src/composition.js` and `src/client.js` are the shipped artifacts.
@@ -111,21 +111,6 @@ This plugin's settings card carries **「与 dsh-gitbash-shell 去重」**:
 
 > If a `ptc-cordis` directory was materialized by this plugin: at startup, if `.plugin-managed.json` proves it unmodified it is removed (the host reads registered presets only); a user-modified tree is reported and left untouched, and a foreign directory is never touched.
 
-## run_code backend switch (default OFF)
-
-Settings → Plugins → the "PTC 创造模式" card gains a **run_code backend** row:
-
-- **Node / TypeScript (default)**: run_code uses dsh's official Node PTC backend, byte-identical to the shipped `ptc` composition.
-- **Python (experimental)**: switches to dsh's experimental CPython backend `@deepseek-ai/dsh-experimental-ptc-runtime-python` (installed with this plugin). run_code's language, generated Python SDK prompt and tool presentation follow the provider automatically.
-
-Requirements and boundaries:
-
-- **Host line**: available on the **0.2.2 line only** (dsh 0.2.2-rc.5 and siblings). The **0.3.0 line and newer hosts do not provide the experimental backend**, so this plugin forces the Node backend on `modern` / `next`: flips only log, do not re-register and do not write an ON snapshot, and `ptcCordisPreset` reports `pythonBackend: 'node'`.
-- **Platform**: POSIX (macOS / Linux) only. Windows keeps the official Node backend and logs guidance.
-- **Interpreter**: CPython ≥ 3.10. The plugin probes, in order, an explicit `pythonBin` → `DSH_PYTHON` → the dsh runtime's own interpreter → common Homebrew paths → PATH → `/usr/bin/python3`, and freezes the winning absolute path for the provider.
-- **When it takes effect**: after restarting dsh — the swap happens in the profile patch layer and is evaluated at boot. The card shares one value with dsh-gitbash-shell's card.
-- **When it cannot run**: the plugin does NOT swap — it keeps the official Node backend and prints actionable guidance in the host log.
-
 ## The persistent-in-memory execution mode (opt-in)
 
 The official PTC runtime supports two execution modes, selected via the `executionMode` Config field on the `ptc-runtime` row: `'per-call'` (default) | `'persistent-in-memory'`. This plugin's composition mirrors the official row set, so both modes are available; see the official reference profile `experimental/cua-macos/examples/persistent-ptc.cordis.yml` in the dsh repository.
@@ -133,7 +118,7 @@ The official PTC runtime supports two execution modes, selected via the `executi
 - **per-call (default)**: every `run_code` call gets a **fresh scratch pad** — the program is torn up as soon as it finishes.
 - **persistent-in-memory**: the runtime switches to a REPL channel (`programFormat: 'repl'`) and state lives on a **shared whiteboard** — the next call picks up where the last one left off.
 
-Boundaries (official `InMemoryExecution` semantics): variables and modules **persist across calls**; **re-declaring** the same `let` / `const` / `class` name fails; when the session's sandbox is upgraded, in-memory state goes away with the temporary environment. Enable via the `ptc-runtime` row's Config (or `executionMode` in a profile patch); it is independent of this plugin's run_code backend switch.
+Boundaries (official `InMemoryExecution` semantics): variables and modules **persist across calls**; **re-declaring** the same `let` / `const` / `class` name fails; when the session's sandbox is upgraded, in-memory state goes away with the temporary environment. Enable via the `ptc-runtime` row's Config (or `executionMode` in a profile patch).
 
 ## Acknowledgements & license
 
