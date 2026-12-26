@@ -23,13 +23,13 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 # source and Releases: https://github.com/KannaKuron/dsh-ptc-cordis-preset
 ```
 
-Requires **dsh >= 0.2.2-rc.1**; one release supports the **dsh 0.2.2 line** (verified on 0.2.2-rc.5), the **dsh 0.3.0 line** (verified on 0.3.0-rc.1) and **dsh 0.4.0-alpha.1**; Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
+Requires **dsh >= 0.2.2-rc.1**; one release supports the **dsh 0.2.2 line** (verified on 0.2.2-rc.5), the **dsh 0.3.0 line** (verified on 0.3.0-rc.1) and **dsh 0.4.0-alpha.2**; Node >= 24.9. Pure JS, zero build — the install triggers no pnpm build scripts and needs no `allowBuilds` entries. Restart DSH after installing, then pick **PTC 创造模式** in the mode picker when creating a session.
 
 ## How it works
 
 Presets are **declarative**: the plugin registers the definition straight onto the roster via `ctx.agentPresets.register()` and materializes no directory. At startup it probes the host line first (`progress-updates` resolving selects the `next` line; `tool-registry-ptc` / `tool-document` resolving selects the `modern` line; otherwise the `legacy` line), then registers `ptc-cordis` (composition in `src/composition.js`; `legacy`, `modern` and `next` carry their own row names/defaults). It registers once and has no row Config or settings switches:
 
-- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy), `official-preset-rows.0.3.0-rc.1.json` (modern) and `official-preset-rows.0.4.0-alpha.1.json` (next) — an upstream row add or default change turns `npm test` red immediately
+- **Composition mirror**: the row set aligns with the official `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` cell by cell, locked from both directions by `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` (legacy), `official-preset-rows.0.3.0-rc.1.json` (modern) and `official-preset-rows.0.4.0-alpha.2.json` (next) — an upstream row add or default change turns `npm test` red immediately
 - **Skills track the deployment**: `customSkillDirs` points at the `skills/` directory beside the **installed** `@deepseek-ai/dsh-agent-preset` — no snapshot in this repo
 - **Optional rows ride a probe**: `progress-updates` (next line only), `time-context` / `tool-schedule` / `tool-plugin-market` and the office row (`tool-office` on the 0.2.2 line / `tool-document` on the 0.3.0 and 0.4.0 lines) join only when their packages resolve from the host's module base (`probeHostExtras`, the same base rows mount from). The `office` probe doubles as the legacy row-dialect probe: only when it resolves does legacy `tool-subagent-control` get `interrupt: false`; any resolution failure degrades to "absent", never rejects the preset mount
 - **Legacy-tree cleanup**: startup removes a stale `~/.dsh/.agent-presets/ptc-cordis/` tree only when `.plugin-managed.json` proves it untouched; an edited tree is left alone with a log line
@@ -68,7 +68,7 @@ npm test   # node --test, 39 smoke tests (offline, no build; the count tracks np
 
 There is no build step: `src/index.js`, `src/composition.js` and `src/client.js` are the shipped artifacts.
 
-`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`, `official-preset-rows.0.3.0-rc.1.json` and `official-preset-rows.0.4.0-alpha.1.json` hold the official preset rows of the legacy, modern and next lines as **captures** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); each locks its line's declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs`, once per line: `DSH_CHECKOUT` points at the checkout and `DESKTOP_BUILD` at an installed dsh tree (the generator takes its `yaml` parser from there; the output name derives from the captured runtime).
+`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`, `official-preset-rows.0.3.0-rc.1.json` and `official-preset-rows.0.4.0-alpha.2.json` hold the official preset rows of the legacy, modern and next lines as **captures** (parsed with the loader's YAML dialect, `!!js` evaluated for a profile host); each locks its line's declarative composition onto the official text from both sides. Regenerate after a dsh version change with `node tools/gen-official-preset-fixture.mjs`, once per line: `DSH_CHECKOUT` points at the checkout and `DESKTOP_BUILD` at an installed dsh tree (the generator takes its `yaml` parser from there; the output name derives from the captured runtime).
 
 ## Cooperation with dsh-gitbash-shell
 
@@ -111,14 +111,13 @@ This plugin's settings card carries **「与 dsh-gitbash-shell 去重」**:
 
 > If a `ptc-cordis` directory was materialized by this plugin: at startup, if `.plugin-managed.json` proves it unmodified it is removed (the host reads registered presets only); a user-modified tree is reported and left untouched, and a foreign directory is never touched.
 
-## The persistent-in-memory execution mode (opt-in)
+## How `run_code` executes and keeps state
 
-The official PTC runtime supports two execution modes, selected via the `executionMode` Config field on the `ptc-runtime` row: `'per-call'` (default) | `'persistent-in-memory'`. This plugin's composition mirrors the official row set, so both modes are available; see the official reference profile `experimental/cua-macos/examples/persistent-ptc.cordis.yml` in the dsh repository.
+`run_code` runs on the host's official Node/TypeScript PTC runtime and always uses its strict-mode `scoped-repl` evaluator; there is no execution-mode configuration such as `executionMode` or `programFormat`.
 
-- **per-call (default)**: every `run_code` call gets a **fresh scratch pad** — the program is torn up as soon as it finishes.
-- **persistent-in-memory**: the runtime switches to a REPL channel (`programFormat: 'repl'`) and state lives on a **shared whiteboard** — the next call picks up where the last one left off.
-
-Boundaries (official `InMemoryExecution` semantics): variables and modules **persist across calls**; **re-declaring** the same `let` / `const` / `class` name fails; when the session's sandbox is upgraded, in-memory state goes away with the temporary environment. Enable via the `ptc-runtime` row's Config (or `executionMode` in a profile patch).
+- **State across calls**: a regular-policy `run_code` call passes `stateOwner` (the Agent), so each live owner keeps one resident process (default 512 MiB V8 heap limit). Later calls from the same session continue with the variables, functions and imported modules from the previous call.
+- **Temporary process**: one-off sandbox escalation and nested regular-policy calls under a shared active PTC runtime omit `stateOwner`; they run in a temporary process and do not inherit the outer call's retained state. A sandbox upgrade clears in-memory state with the temporary environment.
+- **Boundaries**: under strict REPL semantics, redeclaring the same `let` / `const` / `class` name and a top-level `return` are rejected; write programs as statement blocks.
 
 ## Acknowledgements & license
 

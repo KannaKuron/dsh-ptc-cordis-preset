@@ -5,6 +5,16 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.33.1 — 2026-12-26
+
+**类型**:docs / fix（同步 0.4.0-alpha.2 验证基线；更正 README 的 run_code 配置指引）
+
+- **README**：把 `persistent-in-memory 执行模式(选配)` 一节改写为当前契约 `run_code 执行与状态保留`——`run_code` 由宿主官方 Node/TypeScript PTC 运行时始终使用严格模式 `scoped-repl` 求值；跨调用状态保留取决于调用方是否传入 `stateOwner`（常规策略调用传入 Agent 常驻进程，一次性提权与共享活动运行时下的嵌套调用用临时进程）；删除已移除的 `executionMode` / `programFormat` 配置入口指引。中英文 README 同步。
+- **基线同步**：`package.json` / `dsh.plugin.json` / `locale` 描述与 `README` / `AGENTS.md` 支持线更新到 `0.4.0-alpha.2`；`src/index.js` 日志标签、`src/composition.js` 注释同步；`tests/fixtures/official-preset-rows.0.4.0-alpha.2.json` 替换旧 alpha.1 夹具（仅 `runtime` 字段差异，行集与官方 alpha.2 的 `ptc`/`cordis` patch 逐字节一致）；`tests/smoke.mjs` 夹具路径、runtime 正则、模拟包版本与日志断言同步。运行组合逻辑与三套行集不变。
+- **测试**：`npm test` = tests 39 / pass 39 / fail 0 / skipped 0。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/dsh-alpha2-home`，0.4.0-alpha.2 Web，127.0.0.1:41831）**：启动日志确认 `preset 'ptc-cordis' registered declaratively (dsh 0.4.0-alpha.2 host rows, workflow tool permanently off, matching the official ptc preset, optional rows: progress-updates + time-context + tool-schedule + plugin-market + office)`；新会话 hero 的 Agent 预设选择器里出现「PTC 创造模式」及标准/聊天/极简/创造模式；0 pageerror（仅 2 条既有 `dsh-gitbash-shell/api/status` 404）。
+- **发布**：https://github.com/KannaKuron/dsh-ptc-cordis-preset/releases/tag/v0.33.1
+
 ## v0.33.0 — 2026-12-24
 
 **类型**:breaking(移除实验性 Python PTC 后端)

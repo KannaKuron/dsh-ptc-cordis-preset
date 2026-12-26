@@ -20,9 +20,9 @@
 
 ## 多代基线与兼容探测纪律
 
-- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.2-rc.1`),并且**同一份发布同时覆盖三套宿主行集**:0.2.2 代(以 `0.2.2-rc.5` 验证)、0.3.0 代(以 `0.3.0-rc.1` 验证)与 0.4.0 代(以 `0.4.0-alpha.1` 验证)。三套行集都是**显式维护的兼容面**,不是「旧 host 回退」。
+- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.2-rc.1`),并且**同一份发布同时覆盖三套宿主行集**:0.2.2 代(以 `0.2.2-rc.5` 验证)、0.3.0 代(以 `0.3.0-rc.1` 验证)与 0.4.0 代(以 `0.4.0-alpha.2` 验证)。三套行集都是**显式维护的兼容面**,不是「旧 host 回退」。
 - **代判定只认运行时探测,不认版本号解析**:`probeHostEra()` 用 `createRequire(ctx.baseUrl).resolve()` 探测官方 preset 行包——`@deepseek-ai/dsh-progress-updates` 命中即 `next`(0.4.0 代);否则 `@deepseek-ai/dsh-tool-registry-ptc` / `@deepseek-ai/dsh-tool-document` 命中即 `modern`(0.3.0 代);否则 `@deepseek-ai/dsh-tool-executor-ptc` / `@deepseek-ai/dsh-tool-office` 命中即 `legacy`(0.2.2 代);都解析不到时降级 `legacy`。**不要**改成读 package.json version 或 semver 比较。
-- **三套行集都必须被夹具锁死**:`pluginsFor(..., { era })` 的 legacy / modern / next 输出分别只对 `official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.1.json` 负责;改任一行三侧测试都跑。
+- **三套行集都必须被夹具锁死**:`pluginsFor(..., { era })` 的 legacy / modern / next 输出分别只对 `official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.2.json` 负责;改任一行三侧测试都跑。
 - **每次 dsh 大版本或破坏性 rc 适配仍要重做一次全仓审计**:删除旧设置面(`settings.register` / `settingsScope` / `settings.get`)、旧版本能力探测、按旧宿主物化的资产、官方已删除的 API;但三套行集 / 三份夹具 / 宿主代探测属于**必须保留**的兼容面。审计时逐条写明保留理由。
 - 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。
 
@@ -40,7 +40,7 @@
 
 ## 项目一句话
 
-`dsh-ptc-cordis-preset`:DSH 插件,以**声明式预设**(`ctx.agentPresets.register`)注册 **`ptc-cordis`(PTC 创造模式)**——组合 = 官方 `ptc` 行 + `cordis` 的 persona / tool-cordis / 渐进式 skills。一份发布同时支持 **dsh 0.2.2 代**(镜像 `0.2.2-rc.5`)、**dsh 0.3.0 代**(镜像 `0.3.0-rc.1`)与 **dsh 0.4.0 代**(镜像 `0.4.0-alpha.1`,`tool-registry-ptc` / `tool-document` 行名加 `progress-updates`、根级 subagent 行);run_code 使用宿主官方 Node/TypeScript 后端,workflow 工具恒不提供(与官方 PTC 模式一致)。
+`dsh-ptc-cordis-preset`:DSH 插件,以**声明式预设**(`ctx.agentPresets.register`)注册 **`ptc-cordis`(PTC 创造模式)**——组合 = 官方 `ptc` 行 + `cordis` 的 persona / tool-cordis / 渐进式 skills。一份发布同时支持 **dsh 0.2.2 代**(镜像 `0.2.2-rc.5`)、**dsh 0.3.0 代**(镜像 `0.3.0-rc.1`)与 **dsh 0.4.0 代**(镜像 `0.4.0-alpha.2`,`tool-registry-ptc` / `tool-document` 行名加 `progress-updates`、根级 subagent 行);run_code 使用宿主官方 Node/TypeScript 后端,workflow 工具恒不提供(与官方 PTC 模式一致)。
 
 ## 目录地图
 
@@ -55,7 +55,7 @@
 | `cordis.patch.yml` | `dsh.bundle.patch` 层:只插入插件行(id `ptc-cordis`) |
 | `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` | 官方 dsh 0.2.2-rc.5(legacy 代)行序列捕获,cordis 23 行 / ptc 24 行,`tools/gen-official-preset-fixture.mjs` 生成,smoke 用它双向锁 legacy 行集 |
 | `tests/fixtures/official-preset-rows.0.3.0-rc.1.json` | 官方 dsh 0.3.0-rc.1(modern 代)行序列捕获,同生成器,smoke 用它双向锁 modern 行集 |
-| `tests/fixtures/official-preset-rows.0.4.0-alpha.1.json` | 官方 dsh 0.4.0-alpha.1(next 代)行序列捕获,cordis 26 行 / ptc 27 行,同生成器,smoke 用它双向锁 next 行集 |
+| `tests/fixtures/official-preset-rows.0.4.0-alpha.2.json` | 官方 dsh 0.4.0-alpha.2(next 代)行序列捕获,cordis 26 行 / ptc 27 行,同生成器,smoke 用它双向锁 next 行集 |
 | `tests/smoke.mjs` | 冒烟测试(39 项:三代组合对齐 + 宿主代探测 + helper 级 + 三条 apply() 真 boot 路径 + 无 Python 后端的回归断言) |
 
 ## 核心不变量(改代码前必读)
@@ -68,7 +68,7 @@
    失败会拒绝**整棵 preset 挂载**(`agent-preset-registry/src/mount.ts`)。对齐由
    `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy)、
    `tests/fixtures/official-preset-rows.0.3.0-rc.1.json`(modern)与
-   `tests/fixtures/official-preset-rows.0.4.0-alpha.1.json`(next)三份夹具 +
+   `tests/fixtures/official-preset-rows.0.4.0-alpha.2.json`(next)三份夹具 +
    `tools/gen-official-preset-fixture.mjs` 自动锁住;三代各跑各的,行集不混用。
    默认值变化(如某行新增 `disabled: true`、`tool-subagent-control` 的 `interrupt:false`)同样要跟。
 3. **skills 现场解析,不存快照**:`resolveSkillsDir()` 用 createRequire 解析

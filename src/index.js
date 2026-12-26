@@ -529,7 +529,7 @@ async function runDeclarativeEra(ctx, coverage, era = 'legacy') {
     hostExtras.pluginMarket && 'plugin-market',
     hostExtras.office && 'office',
   ].filter(Boolean)
-  const rowsLabel = era === 'next' ? 'dsh 0.4.0-alpha.1 host rows' : era === 'modern' ? 'dsh 0.3.0-rc.1 host rows' : 'dsh 0.2.2-rc.5 host rows'
+  const rowsLabel = era === 'next' ? 'dsh 0.4.0-alpha.2 host rows' : era === 'modern' ? 'dsh 0.3.0-rc.1 host rows' : 'dsh 0.2.2-rc.5 host rows'
   console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (" + rowsLabel + ', workflow tool permanently off, matching the official ptc preset' + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
     + (peerPwshTool ? ', peer pwsh switch ON — pwsh row kept' : '') + (probedRows.length ? ', optional rows: ' + probedRows.join(' + ') : '') + ')')
   ctx.effect(() => () => { void unregister() }, 'dsh-ptc-cordis-preset: declarative preset registration')

@@ -1,7 +1,7 @@
 {
   "name": "dsh-ptc-cordis-preset",
-  "version": "0.33.0",
-  "description": "PTC 创造模式预设:PTC 全部能力 + 创造模式的 Cordis 工具集与编写技能,以声明式注册进入模式名录;按宿主代自动选择官方组合行,同时兼容 dsh 0.2.2-rc.5、0.3.0-rc.1 与 0.4.0-alpha.1。Requires dsh >=0.2.2-rc.1 (0.2.2-rc.5, 0.3.0-rc.1 and 0.4.0-alpha.1 supported).",
+  "version": "0.33.1",
+  "description": "PTC 创造模式预设:PTC 全部能力 + 创造模式的 Cordis 工具集与编写技能,以声明式注册进入模式名录;按宿主代自动选择官方组合行,同时兼容 dsh 0.2.2-rc.5、0.3.0-rc.1 与 0.4.0-alpha.2。Requires dsh >=0.2.2-rc.1 (0.2.2-rc.5, 0.3.0-rc.1 and 0.4.0-alpha.2 supported).",
   "type": "module",
   "repository": {
     "type": "git",

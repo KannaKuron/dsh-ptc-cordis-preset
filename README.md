@@ -23,13 +23,13 @@ dsh plugin --profile web add dsh-ptc-cordis-preset
 # 源码与 Release: https://github.com/KannaKuron/dsh-ptc-cordis-preset
 ```
 
-要求 **dsh >= 0.2.2-rc.1**,同时支持 **dsh 0.2.2 代(0.2.2-rc.5)**、**dsh 0.3.0 代(0.3.0-rc.1)** 与 **dsh 0.4.0-alpha.1**;Node >= 24.9。本插件是纯 JS、零构建,安装不触发 pnpm 构建脚本,无需 `allowBuilds` 放行。装完重启 DSH,新建会话时在模式选择器里选 **「PTC 创造模式」**。
+要求 **dsh >= 0.2.2-rc.1**,同时支持 **dsh 0.2.2 代(0.2.2-rc.5)**、**dsh 0.3.0 代(0.3.0-rc.1)** 与 **dsh 0.4.0-alpha.2**;Node >= 24.9。本插件是纯 JS、零构建,安装不触发 pnpm 构建脚本,无需 `allowBuilds` 放行。装完重启 DSH,新建会话时在模式选择器里选 **「PTC 创造模式」**。
 
 ## 工作原理
 
 preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把定义注册进名录,不物化任何目录。本插件启动时先探测宿主代(`progress-updates` 包命中为 `next` 代;`tool-registry-ptc` / `tool-document` 包命中为 `modern` 代;否则为 `legacy` 代),再注册 `ptc-cordis`(组合数据在 `src/composition.js`,`legacy` / `modern` / `next` 三套行名与默认值)。插件只注册一次,没有自带行 Config 或设置开关:
 
-- **组合镜像**:行集与官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 逐行对齐,由 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy 代)、`official-preset-rows.0.3.0-rc.1.json`(modern 代)与 `official-preset-rows.0.4.0-alpha.1.json`(next 代)三份夹具在冒烟测试里双向锁死——官方加行/改默认值,测试立刻变红
+- **组合镜像**:行集与官方 `packages/bundle/web-app/presets/{cordis,ptc}.patch.yml` 逐行对齐,由 `tests/fixtures/official-preset-rows.0.2.2-rc.5.json`(legacy 代)、`official-preset-rows.0.3.0-rc.1.json`(modern 代)与 `official-preset-rows.0.4.0-alpha.2.json`(next 代)三份夹具在冒烟测试里双向锁死——官方加行/改默认值,测试立刻变红
 - **技能随部署走**:创作技能不存快照,组合行的 `customSkillDirs` 指向**本机已安装的** `@deepseek-ai/dsh-agent-preset` 旁的 `skills/` 目录,DSH 升级即自动跟随
 - **可选行探测**:`progress-updates`(仅 `next` 代)、`time-context` / `tool-schedule` / `tool-plugin-market` 与 office 行(0.2.2 代 `tool-office` / 0.3.0 及 0.4.0 代 `tool-document`)仅在宿主模块基可解析到对应包时加入(`probeHostExtras`,与挂载同一解析基准,office 包按宿主代选);`office` 探针兼作 legacy 行方言探针——只有它能解析时才给 `legacy` 代 `tool-subagent-control` 写 `interrupt: false`;任何解析异常降级为「不可用」,绝不拒绝整棵 preset 挂载
 - **旧物化残留清理**:启动时按 `.plugin-managed.json` 标记守卫清理 `~/.dsh/.agent-presets/ptc-cordis/`——未改动的自动删除,你改过的只提示不碰
@@ -68,7 +68,7 @@ npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm 
 
 本插件无构建步骤:`src/index.js`、`src/composition.js`、`src/client.js` 等即发布产物。
 
-`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.1.json` 分别是官方 dsh 0.2.2-rc.5(legacy 代)、0.3.0-rc.1(modern 代)与 0.4.0-alpha.1(next 代)预设行的**捕获**(解析 loader 方言、按 profile 宿主求值 `!!js` 后的结果),分别把本插件的 legacy / modern / next 组合双向锁在官方文本上。换 dsh 版本后重建:对各代各用一条 dsh 检出跑 `node tools/gen-official-preset-fixture.mjs`(`DSH_CHECKOUT` 指向检出,`DESKTOP_BUILD` 指向已安装的 dsh 树——生成器从那里取 `yaml` 解析器;输出名按捕获的 runtime 自动派生)。
+`tests/fixtures/official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.2.json` 分别是官方 dsh 0.2.2-rc.5(legacy 代)、0.3.0-rc.1(modern 代)与 0.4.0-alpha.2(next 代)预设行的**捕获**(解析 loader 方言、按 profile 宿主求值 `!!js` 后的结果),分别把本插件的 legacy / modern / next 组合双向锁在官方文本上。换 dsh 版本后重建:对各代各用一条 dsh 检出跑 `node tools/gen-official-preset-fixture.mjs`(`DSH_CHECKOUT` 指向检出,`DESKTOP_BUILD` 指向已安装的 dsh 树——生成器从那里取 `yaml` 解析器;输出名按捕获的 runtime 自动派生)。
 
 ## 与 dsh-gitbash-shell 联动
 
@@ -111,14 +111,13 @@ npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm 
 
 > 若 `ptc-cordis` 目录早前由本插件物化:启动时若 `.plugin-managed.json` 判定其未被修改,会直接删除(当前宿主只读注册的 preset,不读该目录);若判定为被用户修改过,只提示、不删除;外部创建的同名目录不碰。
 
-## persistent-in-memory 执行模式(选配)
+## run_code 执行与状态保留
 
-官方 PTC 运行时支持两种执行模式,由 `ptc-runtime` 行的 Config 字段 `executionMode` 选择:`'per-call'`(默认)| `'persistent-in-memory'`。本插件的组合镜像官方行集,两种模式均可用;官方参考组合见 dsh 仓库 `experimental/cua-macos/examples/persistent-ptc.cordis.yml`。
+`run_code` 由宿主官方 Node/TypeScript PTC 运行时执行，始终使用严格模式的 `scoped-repl` 求值器；没有 `executionMode` / `programFormat` 之类的执行模式配置。
 
-- **per-call(默认)**:每次 `run_code` 都发一张**新草稿纸**——程序写完即碎,变量、函数、`import` 的模块一概不留。
-- **persistent-in-memory**:运行时切到 REPL 通道(`programFormat: 'repl'`),状态活在一块**共享白板**上——下一次调用的程序直接接着用。
-
-边界(官方 `InMemoryExecution` 语义):变量与模块**跨调用保留**;**重新声明**同名 `let` / `const` / `class` 会失败;会话升级沙箱时,内存状态随临时环境一并收走。启用入口:`ptc-runtime` 行的 Config(或按官方示例在 profile patch 写 `executionMode`)。
+- **跨调用保留**：常规策略的 `run_code` 调用传入 `stateOwner`（Agent）——每个存活所有者常驻一个进程（默认 512 MiB V8 堆上限），后续同一会话的调用直接接着上一次的变量、函数与已导入模块继续执行。
+- **临时进程**：一次性沙箱提权、以及共享活动 PTC 运行时下的常规策略嵌套调用省略 `stateOwner`，使用临时进程，不继承外层保留变量；会话升级沙箱时，内存状态随临时环境一并收走。
+- **边界**：严格 REPL 语义下，重新声明同名 `let` / `const` / `class` 与顶层 `return` 会被拒绝；程序按语句块书写。
 
 ## 致谢与许可
 

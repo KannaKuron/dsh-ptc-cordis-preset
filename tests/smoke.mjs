@@ -503,13 +503,13 @@ test('package meta: display assets and the renamed patch row', () => {
 // ('legacy': tool-executor-ptc, tool-office, tool-fs.applyPatch:false), dsh
 // 0.3.0-rc.1 ('modern': tool-registry-ptc, tool-document, tool-fs without
 // applyPatch, tool-skill with excludedSkills, workflow rows still present) and
-// dsh 0.4.0-alpha.1 ('next': progress-updates row, workflow engine removed,
+// dsh 0.4.0-alpha.2 ('next': progress-updates row, workflow engine removed,
 // subagent rows at the root). Each capture pins one generation, and the
 // alignment tests below run once per generation against the composition
 // branch that generation selects.
 const LEGACY_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.2.2-rc.5.json', import.meta.url), 'utf8'))
 const MODERN_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.3.0-rc.1.json', import.meta.url), 'utf8'))
-const NEXT_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.4.0-alpha.1.json', import.meta.url), 'utf8'))
+const NEXT_CAPTURE = JSON.parse(readFileSync(new URL('./fixtures/official-preset-rows.0.4.0-alpha.2.json', import.meta.url), 'utf8'))
 const CAPTURES = [
   {
     era: 'legacy',
@@ -714,7 +714,7 @@ const FIXTURE_SPECS = [
   {
     era: 'next',
     capture: NEXT_CAPTURE,
-    runtime: /^0\.4\.0-alpha\.1/,
+    runtime: /^0\.4\.0-alpha\.2/,
     ptcRow: 'tool-registry-ptc',
     officeRow: 'tool-document',
     ptcManagerDisabled: false,
@@ -819,7 +819,7 @@ test('v0.25.0: rc.1 host rows ride the probe, and manager/market follow profileC
     const delegation = row(rows, 'delegation').config
     assert.deepEqual(row(delegation, 'tool-subagent-control').config, { interrupt: false }, '0.3.0-rc.1 always carries interrupt:false')
   }
-  // v0.32.0: the next (0.4.0-alpha.1) generation keeps the renamed rows and
+  // v0.32.0: the next (0.4.0-alpha.2) generation keeps the renamed rows and
   // replaces the workflow/delegation shape with root-level subagent rows.
   {
     const rows = pluginsFor({ gitBashActive: false, skillsDir: '/x/skills', era: 'next' })
@@ -926,7 +926,7 @@ test('v0.31.0: probeHostEra picks the preset-row generation from the renamed pac
     assert.equal(await probeHostEra(ctx), 'modern')
     const nextPkg = join(dir, 'node_modules', '@deepseek-ai', 'dsh-progress-updates')
     mkdirSync(nextPkg, { recursive: true })
-    writeFileSync(join(nextPkg, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-progress-updates', version: '0.4.0-alpha.1', main: 'index.js' }))
+    writeFileSync(join(nextPkg, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-progress-updates', version: '0.4.0-alpha.2', main: 'index.js' }))
     writeFileSync(join(nextPkg, 'index.js'), 'module.exports = {}\n')
     assert.equal(await probeHostEra(ctx), 'next')
     const empty = tmp()
@@ -1108,7 +1108,7 @@ test('v0.31.0: apply() selects the modern row generation on a 0.3.0-rc.1 baseUrl
   }
 })
 
-test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.1 baseUrl', async () => {
+test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.2 baseUrl', async () => {
   // The alpha.1 generation: progress-updates resolves, the workflow engine is
   // gone, and the subagent rows sit at the root.
   const dir = tmp()
@@ -1117,7 +1117,7 @@ test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.1 baseUr
   const logged = []
   process.env.DSH_HOME = dir
   try {
-    for (const [name, version] of [['dsh-progress-updates', '0.4.0-alpha.1'], ['dsh-tool-document', '0.4.0-alpha.1']]) {
+    for (const [name, version] of [['dsh-progress-updates', '0.4.0-alpha.2'], ['dsh-tool-document', '0.4.0-alpha.2']]) {
       const pkgDir = join(dir, 'node_modules', '@deepseek-ai', name)
       mkdirSync(pkgDir, { recursive: true })
       writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: '@deepseek-ai/' + name, version, main: 'index.js' }))
@@ -1162,7 +1162,7 @@ test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.1 baseUr
     assert.equal(existsSync(join(dir, 'ptc-cordis-runtime.json')), false)
     const summary = logged.find((line) => line.includes('registered declaratively'))
     assert.ok(summary, 'the registration is logged')
-    assert.match(summary, /dsh 0\.4\.0-alpha\.1 host rows/)
+    assert.match(summary, /dsh 0\.4\.0-alpha\.2 host rows/)
     assert.match(summary, /optional rows: progress-updates \+ office/)
   } finally {
     console.log = originalLog

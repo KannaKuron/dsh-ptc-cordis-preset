@@ -19,12 +19,12 @@
  *     tool-skill config { excludedSkills: [...] }; the delegation group keeps
  *     the two permanently disabled workflow rows
  *     (tests/fixtures/official-preset-rows.0.3.0-rc.1.json);
- *   - 'next' — dsh 0.4.0 line (verified on 0.4.0-alpha.1): the same executor,
+ *   - 'next' — dsh 0.4.0 line (verified on 0.4.0-alpha.2): the same executor,
  *     document, tool-fs and tool-skill rows as 'modern'; a progress-updates
  *     row sits right after persona when its package resolves; the delegation
  *     group and the workflow rows are gone, so the subagent rows sit at the
  *     root after the compaction group and before tool-ask-user
- *     (tests/fixtures/official-preset-rows.0.4.0-alpha.1.json).
+ *     (tests/fixtures/official-preset-rows.0.4.0-alpha.2.json).
  *
  * This preset is PTC mode PLUS the Creation-mode additions:
  *

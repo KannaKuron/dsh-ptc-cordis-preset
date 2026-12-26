@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "PTC Creator Mode",
-    "description": "The union the shipped presets never shipped: PTC mode (run_code as the orchestration surface) plus the Creation-mode Cordis toolset and authoring skills, declared live on the preset roster. The workflow tool is never offered. Rows follow the probed host generation, so dsh 0.2.2-rc.5, 0.3.0-rc.1 and 0.4.0-alpha.1 are all supported. run_code always uses the official Node/TypeScript backend."
+    "description": "The union the shipped presets never shipped: PTC mode (run_code as the orchestration surface) plus the Creation-mode Cordis toolset and authoring skills, declared live on the preset roster. The workflow tool is never offered. Rows follow the probed host generation, so dsh 0.2.2-rc.5, 0.3.0-rc.1 and 0.4.0-alpha.2 are all supported. run_code always uses the official Node/TypeScript backend."
   }
 }
