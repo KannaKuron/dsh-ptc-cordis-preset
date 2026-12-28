@@ -323,28 +323,10 @@ test('composition module: rows stay on the creation side and split by gitbash ca
   // assets/agent.cordis*.gitbash.yml ships exactly `disabled: false` / `true`.
   assert.notEqual(row(gb, 'tool-bash').disabled, true)
   assert.equal(row(gb, 'tool-pwsh').disabled, true)
-  // v0.20.0: with dsh-ops mounted the masking handoff (`hidePwsh &&
-  // !opsPresent`) keeps the official presets' pwsh row, so this side follows
-  // suit — the official row runs `pwsh -Command` through the bash seam under
-  // the peer's translation layer, the same shape official presets ship.
-  const gbOps = pluginsFor({ gitBashActive: true, skillsDir: undefined, opsPresent: true })
-  assert.notEqual(row(gbOps, 'tool-bash').disabled, true)
-  // ...and pwsh follows the OFFICIAL preset shape (`disabled: !win`) — on
-  // Windows the official row shows, on POSIX it stays off, exactly like the
-  // official presets' own `!!js process.platform !== 'win32'`.
-  assert.equal(row(gbOps, 'tool-pwsh').disabled === true, !win)
-  // ...and a disabled dsh-ops row (user toggled the plugin off) does NOT flip
-  // the rule back on — only a mounted, enabled stack counts.
-  const gbOpsOff = pluginsFor({ gitBashActive: true, skillsDir: undefined, opsPresent: false })
-  assert.equal(row(gbOpsOff, 'tool-pwsh').disabled, true)
-  // v0.20.1: the peer's `gitBash.pwshToolEnabled` (dsh-gitbash-shell v0.40.3+)
-  // is the masking layer's EXACT verdict — the user turned the pwsh row ON by
-  // hand. Same "worth keeping" signal as opsPresent; releases the disablement
-  // the same way. macOS assertion discipline: compare against `!win`.
-  const gbPwshOn = pluginsFor({ gitBashActive: true, skillsDir: undefined, opsPresent: false, peerPwshTool: true })
+  // The peer's pwsh switch preserves the official row when the user enables it.
+  const gbPwshOn = pluginsFor({ gitBashActive: true, skillsDir: undefined, peerPwshTool: true })
   assert.equal(row(gbPwshOn, 'tool-pwsh').disabled === true, !win)
-  // ...and the field is additive: omitted (older peer) keeps the v0.20.0 rule.
-  const gbPwshAbsent = pluginsFor({ gitBashActive: true, skillsDir: undefined, opsPresent: false })
+  const gbPwshAbsent = pluginsFor({ gitBashActive: true, skillsDir: undefined })
   assert.equal(row(gbPwshAbsent, 'tool-pwsh').disabled, true)
   // groups keep the official isolate shape
   const delegation = plain.find((r) => r.id === 'delegation')
@@ -940,65 +922,13 @@ test('v0.31.0: probeHostEra picks the preset-row generation from the renamed pac
   }
 })
 
-test('v0.26.0: detectOpsPresence reads the single dsh-ops 0.5.0 row', async () => {
-  const { detectOpsPresence } = await import('../src/index.js')
-  // The mock mirrors the REAL host semantics: ctx.inject starts a fiber whose
-  // callback runs only after the call returns (asynchronously). The v0.20.0
-  // body registered the fiber and returned 'present' synchronously — always
-  // false on a real host — and the old synchronous mock hid the bug.
-  const ctxWith = (entries, injectThrows = false) => ({
-    inject: (names, fn) => {
-      if (injectThrows) throw new Error('loader missing')
-      const fiber = new Promise((resolve) => { setImmediate(() => { fn({ get: () => ({ entries: () => entries }) }); resolve() }) })
-      return { then: (onFulfilled, onRejected) => fiber.then(onFulfilled, onRejected) }
-    },
-  })
-  const row = (id, disabled) => ({ options: { id, disabled } })
-  const absent = { present: false }
-  // dsh-ops 0.5.0 replaced the component/mode roster with ONE row.
-  assert.deepEqual(await detectOpsPresence(ctxWith([row('dsh-ops')])), { present: true })
-  // a user-disabled row is NOT a present stack
-  assert.deepEqual(await detectOpsPresence(ctxWith([row('dsh-ops', true)])), absent)
-  // the 0.4.x rows are gone from 0.5.0 and must never count (0.5.0-only policy)
-  assert.deepEqual(await detectOpsPresence(ctxWith([
-    row('dsh-ops-shell'), row('dsh-ops-file'), row('dsh-ops-mode-minimal'), row('dsh-ops-discovery'),
-  ])), absent)
-  // exact id only: similar prefixes are other plugins, not the bundle row
-  assert.deepEqual(await detectOpsPresence(ctxWith([row('dsh-ops-extra')])), absent)
-  // unrelated plugin rows are invisible here
-  assert.deepEqual(await detectOpsPresence(ctxWith([row('dsh-external/dsh-ptc-cordis-preset'), row('pwsh-sandbox')])), absent)
-  // no loader at all → absent, never a throw
-  assert.deepEqual(await detectOpsPresence(ctxWith([], true)), absent)
-  assert.deepEqual(await detectOpsPresence({}), absent)
-})
-
-test('v0.26.0: pluginsFor mounts the dsh-ops integration only when the 0.5.0 row is present', async () => {
-  const { pluginsFor } = await import('../src/composition.js')
-  // Presence mounts the public integration entry for THIS preset: PTC file
-  // tools + discovery, no shell, official tools untouched.
-  const on = pluginsFor({ gitBashActive: true, skillsDir: undefined, opsPresent: true })
-  const integration = on.find((r) => r.id === 'dsh-ops-integration')
-  assert.ok(integration, 'the integration row must be mounted when dsh-ops is present')
-  assert.equal(integration.name, 'dsh-ops/integration')
-  assert.deepEqual(integration.config, { preset: 'ptc-cordis', profile: 'ptc' })
-  // ...and it rides immediately after the PTC executor it complements.
-  assert.equal(on.findIndex((r) => r.id === 'dsh-ops-integration'), on.findIndex((r) => r.id === 'tool-executor-ptc') + 1)
-  // Without the row nothing is added — the composition must not reference a
-  // package the profile does not have.
-  for (const gitBashActive of [false, true]) {
-    const off = pluginsFor({ gitBashActive, skillsDir: undefined, opsPresent: false })
-    assert.equal(off.find((r) => r.id === 'dsh-ops-integration'), undefined)
-  }
-})
-
 test('v0.21.2: an inline-patched (route-B) peer gets the official win32 shape', async () => {
   const { pluginsFor } = await import('../src/composition.js')
   const row = (rows, id) => rows.find((r) => r.id === id)
   // Route-B peer on Windows: bash row OFF (the official row would be a
   // PowerShell-backed fake bash), pwsh row ON (it is the route's trigger).
-  // opsPresent/pwshTool stay irrelevant for the row conditions — the masking
-  // layer reads them at agent time, not registration time.
-  for (const extras of [{}, { opsPresent: true }, { peerPwshTool: true }, { opsPresent: true, peerPwshTool: true }]) {
+  // The peer controls pwsh visibility at agent time, not at registration.
+  for (const extras of [{}, { peerPwshTool: true }]) {
     const rows = pluginsFor({ gitBashActive: true, inlinePatched: true, skillsDir: undefined, ...extras })
     // The official win32 shape is platform-specific: on win32 the bash row is
     // off and pwsh on (route-B's trigger); on POSIX the caller's own host gate
@@ -1020,10 +950,10 @@ test('v0.20.1: the era wiring forwards the peer pwsh verdict to the composition'
   assert.match(src, /const peerGitBash = await detectGitBashCapability\(ctx\)/)
   assert.match(src, /const peerPwshTool = peerGitBash\?\.pwshToolEnabled === true/)
   // the row-build and registration calls both forward it
-  assert.equal((src.split("opsPresent, peerPwshTool, era }").length - 1), 2)
+  assert.equal((src.split("peerPwshTool, era }").length - 1), 2)
   // ...and pluginsFor takes it through to the row condition
   const composition = readFileSync(new URL('../src/composition.js', import.meta.url), 'utf8')
-  assert.match(composition, /gitBashActive && !opsPresent && !peerPwshTool \? true : !win/)
+  assert.match(composition, /gitBashActive && !peerPwshTool \? true : !win/)
 })
 
 test('v0.15.3: apply() actually reaches the declarative registration (boot path)', async () => {
@@ -1169,29 +1099,5 @@ test('v0.32.0: apply() selects the next row generation on a 0.4.0-alpha.2 baseUr
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
     rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('v0.21.3: the preset never denies dsh-ops background/file tools (user decision 2026-10-19)', async () => {
-  // dsh-ops background jobs (ops_run_background / ops_job_*) and file tools are
-  // GLOBAL rows: they reach PTC sessions through the inherited face. The preset
-  // must never ship a row or expression that denies/disables them — bash belongs
-  // to gitbash, background jobs and enhancements belong to dsh-ops.
-  const { pluginsFor } = await import('../src/composition.js')
-  const protectedNames = ['ops_run_background', 'ops_job_output', 'ops_job_list', 'ops_job_kill', 'ops_bash', 'ops_run', 'ops_inspect_local_file', 'ops_grep', 'ops_glob', 'ops_replace']
-  for (const extras of [{}, { gitBashActive: true }, { gitBashActive: true, inlinePatched: true }, { gitBashActive: true, opsPresent: true }, { gitBashActive: false, opsPresent: true }]) {
-    const rows = pluginsFor({ skillsDir: undefined, ...extras })
-    const walk = (list) => {
-      for (const r of list) {
-        assert.equal(protectedNames.includes(r.id), false, 'no preset row may shadow ' + r.id)
-        assert.equal(protectedNames.includes(r.name), false, 'no preset row may shadow ' + r.name)
-        const expr = r.disabled && r.disabled.__jsExpr
-        if (typeof expr === 'string') {
-          assert.equal(/ops_run_background|ops_job_|ops_inspect_local_file|ops_grep|ops_glob|ops_replace/.test(expr), false, 'no disabled expression may gate an ops tool')
-        }
-        if (Array.isArray(r.config)) walk(r.config)
-      }
-    }
-    walk(rows)
   }
 })

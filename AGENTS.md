@@ -2,6 +2,12 @@
 
 面向后续在本仓库继续开发的 Agent / 贡献者。读完再动手。
 
+## 当前产品边界（后续规则）
+
+- `ptc-cordis` 仍通过运行时宿主探测支持 legacy / modern / next 三套官方 preset 行集，`run_code` 始终使用 DSH 官方后端。
+- 与 `dsh-gitbash-shell` 的协作只使用 `gitBash` 与 `ptcCordisPreset` capability、共享去重开关和 Git Bash preset 形态。
+- 不再探测、引用或集成 dsh-ops；`opsPresent` 与 `dsh-ops/integration` 旧段落属于历史记录，不是待实现要求。
+
 ## 环境与工具
 
 - 本机已安装 GitHub CLI(`gh`)且已认证:建仓、推送、release 等 GitHub 操作**优先用 `gh`**,不要手动调 API。
@@ -24,7 +30,7 @@
 - **代判定只认运行时探测,不认版本号解析**:`probeHostEra()` 用 `createRequire(ctx.baseUrl).resolve()` 探测官方 preset 行包——`@deepseek-ai/dsh-progress-updates` 命中即 `next`(0.4.0 代);否则 `@deepseek-ai/dsh-tool-registry-ptc` / `@deepseek-ai/dsh-tool-document` 命中即 `modern`(0.3.0 代);否则 `@deepseek-ai/dsh-tool-executor-ptc` / `@deepseek-ai/dsh-tool-office` 命中即 `legacy`(0.2.2 代);都解析不到时降级 `legacy`。**不要**改成读 package.json version 或 semver 比较。
 - **三套行集都必须被夹具锁死**:`pluginsFor(..., { era })` 的 legacy / modern / next 输出分别只对 `official-preset-rows.0.2.2-rc.5.json`、`official-preset-rows.0.3.0-rc.1.json` 与 `official-preset-rows.0.4.0-alpha.2.json` 负责;改任一行三侧测试都跑。
 - **每次 dsh 大版本或破坏性 rc 适配仍要重做一次全仓审计**:删除旧设置面(`settings.register` / `settingsScope` / `settings.get`)、旧版本能力探测、按旧宿主物化的资产、官方已删除的 API;但三套行集 / 三份夹具 / 宿主代探测属于**必须保留**的兼容面。审计时逐条写明保留理由。
-- 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。
+- 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、当前仍使用的 `gitBash` / `ptcCordisPreset` capability 与 better-sidebar 联动、可选官方能力缺失时的防御性 fallback。dsh-ops / FastCtx 不属于当前依赖或兼容面。
 
 ## 变更记录纪律
 
@@ -47,7 +53,7 @@
 | 路径 | 作用 |
 |---|---|
 | `src/index.js` | host 半(纯 JS 无构建):宿主代探测(`probeHostEra`,见不变量 0)、启动时单次声明式注册(`runDeclarativeEra` → `registerPreset`)、旧物化残留目录的 marker 守卫清理(`cleanupLegacyTree`)、Git Bash 联动 capability(`ptcCordisPreset`)、inspect-registry 兼容 shim |
-| `src/composition.js` | **声明式组合数据**:`pluginsFor({ gitBashActive, inlinePatched, skillsDir, hostExtras, opsPresent, peerPwshTool, era })` 返回注册用 plugins 行集,`era = 'legacy' \| 'modern' \| 'next'` 切换官方行名/默认值与 subagent 行布局(见不变量 13;恒定创造侧;legacy / modern 保留 workflow 两行但永久禁用,next 无 workflow 行;`hostExtras` 缺省即官方缺省,`{ progressUpdates, timeContext, toolSchedule, pluginMarket, profileContext, office }` 来自每 boot 一次的宿主探针;`opsPresent` 为真时在 PTC 执行行后追加 `dsh-ops/integration` 行,见不变量 14),`PRESET_META` / `presetMetaFor(gitBashActive)` 是名录元数据唯一出口 |
+| `src/composition.js` | **声明式组合数据**:`pluginsFor({ gitBashActive, inlinePatched, skillsDir, hostExtras, peerPwshTool, era })` 返回注册用 plugins 行集,`era = 'legacy' \| 'modern' \| 'next'` 切换官方行名/默认值与 subagent 行布局(见不变量 13;恒定创造侧;legacy / modern 保留 workflow 两行但永久禁用,next 无 workflow 行;`hostExtras` 缺省即官方缺省,`{ progressUpdates, timeContext, toolSchedule, pluginMarket, profileContext, office }` 来自每 boot 一次的宿主探针),`PRESET_META` / `presetMetaFor(gitBashActive)` 是名录元数据唯一出口 |
 | `src/client.js` | 浏览器半(手写 ModuleLoader bundle):插件详情页设置卡(`plugins.bundle.config` 座位),唯一的可操作项是 Git Bash 去重开关(读对方行);21 门语言词典 |
 | `locale/{en,zh}.json` + `icon.svg` | 插件管理页展示资产 |
 | `assets/preset.yml` / `assets/preset.gitbash.yml` | 显示元数据(name/description)。`preset.gitbash.yml` 是 Git Bash 名字的**单一事实来源**(冒烟断言 `presetMetaFor(true).name` 与其 `name:` 一致) |
@@ -56,7 +62,7 @@
 | `tests/fixtures/official-preset-rows.0.2.2-rc.5.json` | 官方 dsh 0.2.2-rc.5(legacy 代)行序列捕获,cordis 23 行 / ptc 24 行,`tools/gen-official-preset-fixture.mjs` 生成,smoke 用它双向锁 legacy 行集 |
 | `tests/fixtures/official-preset-rows.0.3.0-rc.1.json` | 官方 dsh 0.3.0-rc.1(modern 代)行序列捕获,同生成器,smoke 用它双向锁 modern 行集 |
 | `tests/fixtures/official-preset-rows.0.4.0-alpha.2.json` | 官方 dsh 0.4.0-alpha.2(next 代)行序列捕获,cordis 26 行 / ptc 27 行,同生成器,smoke 用它双向锁 next 行集 |
-| `tests/smoke.mjs` | 冒烟测试(39 项:三代组合对齐 + 宿主代探测 + helper 级 + 三条 apply() 真 boot 路径 + 无 Python 后端的回归断言) |
+| `tests/smoke.mjs` | 冒烟测试(36 项:三代组合对齐 + 宿主代探测 + helper 级 + 三条 apply() 真 boot 路径 + 无 Python 后端的回归断言) |
 
 ## 核心不变量(改代码前必读)
 
@@ -112,15 +118,14 @@
     - `modern`: `tool-fs` 无 config;`tool-skill` 带 `excludedSkills:['official-plugins','personalized-pages']`;PTC 执行行 `tool-registry-ptc`(@deepseek-ai/dsh-tool-registry-ptc);office 行 `tool-document`(@deepseek-ai/dsh-tool-document);`tool-subagent-control` 恒写 `config:{interrupt:false}`;`delegation` 组与两条禁用 workflow 行同 legacy。
     - `next`: `tool-fs`、`tool-skill`、PTC 执行行与 office 行同 modern;`tool-subagent-control` 恒写 `config:{interrupt:false}`;无 `delegation` 组、无 `workflow-ptc`/`tool-workflow` 行;`tool-subagent`(provider spawn, toolName subagent)与 `tool-subagent-fork`(name `@deepseek-ai/dsh-tool-subagent`, provider fork, toolName subagent_fork)和 control 行一起提到根级,位于 `compaction` 组之后、`tool-ask-user` 之前;`progress-updates` 行仅在 `progressUpdates` 探针成立时紧跟 `persona`。
     `probeHostExtras(ctx, resolve, era)` 的 `office` 探针按代选包,`progressUpdates` 仅 next 代探测;其余探针(timeContext / toolSchedule / pluginMarket / profileContext)三代同形。这些行都由 **`ctx.baseUrl`**(行挂载的同一解析基准,`prepareProfileEntries`)逐包 `require.resolve` 探测,可用才加行;探测每 boot 一次;任何解析异常降级为「不可用」,绝不 reject boot。**不要**把这些行写成无条件——包缺失会拒绝整棵挂载(见不变量 2)。官方下一版若再加行,先重跑三代 fixture 生成器再决定是否新增探测位。
-14. **dsh-ops 显式集成(单行 + 公共 integration)**:dsh-ops 只插一行 `dsh-ops`,没有 `dsh-ops-shell/file/mode-*`;未列在 `presets` 的自定义 preset 完全不受其影响。因此 `detectOpsPresence` 只认 id/name 精确为 `dsh-ops` 且未禁用的行;探测为真时 `pluginsFor` 必在 PTC 执行行(legacy `tool-executor-ptc` / modern 与 next `tool-registry-ptc`)后追加 `{id:'dsh-ops-integration', name:'dsh-ops/integration', config:{preset:'ptc-cordis',profile:'ptc'}}`,拿到 PTC 文件面(`inspect_local_file` 常驻 + `load_sdk` 发现其余),`shell:false`/`replaceOfficial:false` 保持 shell 唯一与官方工具不动。接入是包级依赖:dsh-ops 不可解析时绝不能无条件加行(整棵 preset 会挂载失败)。只支持单行 `dsh-ops` 的版本;`opsPresent` 对 pwsh 的让位语义保留。
-    **当前行为**:dsh-ops 新增第五个内置模式 `ops-ptc`(OPS (PTC)),`global.forceDefaultOpsPtc` 默认 true,会把 `agent-preset-registry.selectedDefault` 写成 `ops-ptc`(禁用该行/关闭开关时还原)。这只改变新会话的默认选择,不改变本插件的显式 integration,也不影响 `ptc-cordis` 注册;`IntegrationProfile` 仍含 `'ptc'`,`profile:'ptc'` 契约不变。
+14. **退役的 dsh-ops 集成**:当前源码不再探测 `dsh-ops`,也不生成 `dsh-ops/integration` 行；旧 OPS 集成契约不属于当前产品或验证要求，不得按本节恢复。历史适配细节仅供追溯。
 
 
 ## 验证清单(改动后)
 
-- `npm test` 全绿(39 项):三代行集夹具、宿主代探测、helper、三条 `apply()` 真 boot 路径,以及无 Python 文件/设置面/依赖/补丁行的回归断言。
+- `npm test` 全绿(36 项):三代行集夹具、宿主代探测、helper、三条 `apply()` 真 boot 路径,以及无 Python 文件/设置面/依赖/补丁行的回归断言。
 - 用对应代宿主的 CLI 与隔离 `DSH_HOME` 启动 Web 实例:`ptc-cordis` 出现在模式选择器;插件详情「包含的组件」只有 `ptc-cordis` 本身,设置卡只剩 Git Bash 去重开关并能读到 `gitbash-shell` 行的状态;页面零 pageerror。
-- Git Bash 启用时复核名录显示名与 `ptcCordisPreset` capability(`{ id, gitBashActive, inlinePatched }`),以及 dsh-ops 存在时追加的集成行。
+- Git Bash 启用时复核名录显示名与 `ptcCordisPreset` capability(`{ id, gitBashActive, inlinePatched }`);确认组合不含 dsh-ops 检测或 integration 行。
 - 旧物化目录 `$DSH_HOME/.agent-presets/ptc-cordis` 的 `.plugin-managed.json` marker 清理仍只删 unmodified。
 - 确认没有 Python 后端开关、快照文件或 run_code 后端选择需要验证;run_code 始终走宿主官方 Node/TypeScript 后端。
 

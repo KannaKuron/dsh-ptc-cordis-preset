@@ -5,6 +5,17 @@
 
 > ⚠️ **请勿安装 v0.15.2** —— 该版本有致命回归(`runtimeConfig` 作用域错误),插件整条注册失败。请用 **v0.15.3** 或更早的 v0.15.1。
 
+## v0.34.0 — 2026-12-28
+
+**类型**: breaking / refactor（移除 dsh-ops 专属集成，保留三代宿主行集与 Git Bash 协作）
+
+- **移除 dsh-ops 专属兼容**：删除 `opsPresent`、`detectOpsPresence`、`dsh-ops/integration` 组合行与启动探测日志；不再探测、引用或集成 dsh-ops，不依赖其包存在或版本。
+- **保留能力**：`pluginsFor` 仍返回 legacy / modern / next 三套官方行集，按运行时探测选择，不受 dsh-ops 影响；`ptcCordisPreset` capability 精确为 `{ id, gitBashActive, inlinePatched }`，与 dsh-gitbash-shell 的 Git Bash 形态、名录名与共享去重开关保持联动。
+- **文档**：中英文 README、AGENTS 目录图与验证清单同步说明当前协作面和退役的 dsh-ops 集成。
+- **测试**：`npm test` 36 项全绿（三代行集夹具、宿主代探测、三条 `apply()` 真 boot 路径、无 Python 后端回归）；`git diff --check`、主要源码语法检查与 `npm pack --dry-run --ignore-scripts` 通过。
+- **验证边界**：同批发布未执行受支持 DSH 宿主的隔离持久化验证；三代夹具与 apply() 测试仍覆盖组合注册路径。
+- 相关：[Release v0.34.0](https://github.com/KannaKuron/dsh-ptc-cordis-preset/releases/tag/v0.34.0)
+
 ## v0.33.1 — 2026-12-26
 
 **类型**:docs / fix（同步 0.4.0-alpha.2 验证基线；更正 README 的 run_code 配置指引）

@@ -63,7 +63,7 @@ preset 是**声明式**的:插件通过 `ctx.agentPresets.register()` 直接把�
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm test 输出为准)
+npm test   # node --test 冒烟测试(无网络、无构建;数量以 npm test 输出为准)
 ```
 
 本插件无构建步骤:`src/index.js`、`src/composition.js`、`src/client.js` 等即发布产物。
@@ -76,29 +76,21 @@ npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm 
 
 ### 组合与名录显示名跟随 Git Bash
 
-本插件检测对方的 `gitBash` 宿主能力服务:两插件合用 → 使用 Git Bash 形态(`tool-bash` 启用;`tool-pwsh` 默认禁用);未安装或非 Windows → 使用默认形态。探测在启动时有界(1 秒)完成。
+本插件检测对方的 `gitBash` 宿主能力服务(启动时 1 秒内有界探测),按对方形态选择组合:
 
-**dsh-ops 0.5.0+ 显式接入**:同装 [dsh-ops](https://github.com/T-Auto/dsh-ops) 0.5.0 或更高版本时,本插件探测配置里唯一那行 `dsh-ops`(id 与 name 都是 `dsh-ops`,且未禁用),并只在探测到时往 `ptc-cordis` 组合里追加一行公共集成入口 `dsh-ops/integration`:
-
-```js
-{ preset: 'ptc-cordis', profile: 'ptc' }
-```
-
-它让本模式拿到 ops 的 PTC 文件工具(`inspect_local_file` 常驻、`load_sdk` 加载其余文件工具),同时 `shell:false` —— 不发布 `ops_bash`、不替换任何官方工具,shell 仍由 Git Bash 通道负责。dsh-ops 的内置模式开关只认官方 preset id,`ptc-cordis` 不在其中,所以必须这样显式接入;接入判定只认 id 与 name 都是 `dsh-ops` 且未禁用的那一行,组件行不参与。未装 dsh-ops 时不加该行。官方 `tool-pwsh` 原有的去重/让位逻辑不变(`opsPresent` 仍与 peer 开关同权)。
-
-**dsh-ops 0.5.3+ 兼容**:0.5.3 新增第五个内置模式 `OPS (PTC)`(`ops-ptc`),并默认把新会话的默认 preset 设为它(`global.forceDefaultOpsPtc` 默认 true,写入 `agent-preset-registry.selectedDefault`)。这只改变新会话的默认选择,不影响本插件的 `ptc-cordis` 注册,也不改变 `dsh-ops/integration` 的 `profile:'ptc'` 契约;模式选择器里仍可选「PTC 创造模式」。想保留原来的默认模式,可在 dsh-ops 设置卡关闭 `forceDefaultOpsPtc`。
-
-**名录显示名**:Git Bash 活动时显示 **`PTC 创造模式 · Git Bash`**,描述追加 `(Shell 使用 Git Bash)`;非 Git Bash 时仍是 `PTC 创造模式`。名称以 `assets/preset.gitbash.yml` 的 `name:` 为**单一事实来源**,冒烟测试锁住两边同名。
+- **`inlinePatched: true`(当前 dsh-gitbash-shell 的行内补位形态)**:使用官方 win32 形态——Windows 上 `tool-bash` 关闭、`tool-pwsh` 打开,让对方的行内补位按「有 pwsh 无 bash」触发并提供私有 Git Bash 工具;名录名保持 `PTC 创造模式`(所有官方预设已由对方接管,`· Git Bash` 后缀不再区分)。
+- **Git Bash 活动但无 `inlinePatched`(旧版对方)**:使用 Git Bash 形态——`tool-bash` 启用、`tool-pwsh` 默认禁用;若对方报告用户手动打开了 `pwshTool`(`peerPwshTool`),则保留 `tool-pwsh`。名录名显示 **`PTC 创造模式 · Git Bash`**,描述追加 `(Shell 使用 Git Bash)`,名称以 `assets/preset.gitbash.yml` 的 `name:` 为**单一事实来源**,冒烟测试锁住两边同名。
+- **未安装对方或非 Windows**:使用默认形态。
 
 ### 发布 `ptcCordisPreset` 协作能力
 
 启动时本插件向运行时发布:
 
 ```js
-{ id: 'ptc-cordis', gitBashActive: true /* 非 Git Bash 侧为 false */ }
+{ id: 'ptc-cordis', gitBashActive: true /* 非 Git Bash 侧为 false */, inlinePatched: false /* 转发对方是否使用行内补位 */ }
 ```
 
-对方据此判断「这个 preset 已在 Git Bash 上覆盖了创造模式」,从而在用户打开去重开关时不再注册它自己的 `创造模式 · Git Bash`。发布前先完成有界探测,发布出去的值就是终值。没有安装对方的宿主上这个服务同样发布(`gitBashActive: false`)。
+对方据此判断「这个 preset 已在 Git Bash 上覆盖了创造模式」,从而在用户打开去重开关时不再注册它自己的 `创造模式 · Git Bash`;`inlinePatched` 原样转发对方的行内补位形态。发布前先完成有界探测,发布出去的值就是终值。没有安装对方的宿主上这个服务同样发布(`gitBashActive: false`)。
 
 ### 设置卡上的共享去重开关
 
@@ -118,6 +110,7 @@ npm test   # node --test,39 项冒烟测试(无网络、无构建;数量以 npm 
 - **跨调用保留**：常规策略的 `run_code` 调用传入 `stateOwner`（Agent）——每个存活所有者常驻一个进程（默认 512 MiB V8 堆上限），后续同一会话的调用直接接着上一次的变量、函数与已导入模块继续执行。
 - **临时进程**：一次性沙箱提权、以及共享活动 PTC 运行时下的常规策略嵌套调用省略 `stateOwner`，使用临时进程，不继承外层保留变量；会话升级沙箱时，内存状态随临时环境一并收走。
 - **边界**：严格 REPL 语义下，重新声明同名 `let` / `const` / `class` 与顶层 `return` 会被拒绝；程序按语句块书写。
+- **路径**：程序内的 Node fs/path 调用使用 Windows 原生路径（盘符或 UNC）或 cwd-relative 路径；插件不改写路径提示、不转换路径参数，也不要求 `/c/...` 强制方言。
 
 ## 致谢与许可
 

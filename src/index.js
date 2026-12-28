@@ -197,43 +197,6 @@ async function detectGitBash(ctx, timeoutMs = 1000, intervalMs = 25) {
   return (await detectGitBashCapability(ctx, timeoutMs, intervalMs))?.active === true
 }
 
-/**
- * Detect a mounted, enabled dsh-ops stack. It ships exactly ONE bundle row
- * (`id`/`name` = `dsh-ops`) through `cordis.patch.yml`; component and
- * `dsh-ops-mode-*` rows are deliberately ignored here. The row lives in the
- * same loader registry every preset row mounts from, so it is readable here
- * without any dsh-ops contract — the same way dsh-ops itself reads the
- * `pwsh-sandbox` row.
- *
- * Presence has two effects in this plugin: the official `tool-pwsh` row is
- * kept (the shared shell story), and `pluginsFor` mounts the public
- * `dsh-ops/integration` entry so this preset actually receives the ops PTC
- * tools. dsh-ops leaves unlisted custom presets alone by design.
- *
- * Any failure degrades to `{ present: false }` — the composition never rejects
- * the mount.
- * @param {object} ctx - the plugin's mounting context.
- * @returns {Promise<{present: boolean}>} whether the dsh-ops row is mounted and
- *   enabled.
- */
-export async function detectOpsPresence(ctx) {
-  try {
-    let present = false
-    // `ctx.inject` starts a FIBER — the callback runs once the 'loader'
-    // dependency is ready, i.e. after this function returns; awaiting the fiber
-    // settles the value before the composition is assembled.
-    await ctx.inject(['loader'], loaderCtx => {
-      for (const entry of loaderCtx.get('loader')?.entries?.() ?? []) {
-        const options = entry?.options
-        if (options?.disabled === true) continue
-        if (options?.id === 'dsh-ops') present = true
-      }
-    })
-    return { present }
-  } catch {
-    return { present: false }
-  }
-}
 
 /**
  * The FULL capability behind {@link detectGitBash}. The peer's
@@ -488,14 +451,14 @@ function safe(ok, specifier) {
  * so in the roster, exactly like dsh-gitbash-shell's own 「· Git Bash」
  * variants.
  */
-async function registerPreset(ctx, { gitBashActive, inlinePatched, skillsDir, hostExtras = {}, opsPresent = false, peerPwshTool = false, era = 'legacy' }) {
+async function registerPreset(ctx, { gitBashActive, inlinePatched, skillsDir, hostExtras = {}, peerPwshTool = false, era = 'legacy' }) {
   const meta = presetMetaFor(gitBashActive, inlinePatched)
   const definition = {
     id: PRESET_META.id,
     name: meta.name,
     description: meta.description,
     order: PRESET_META.order,
-    plugins: pluginsFor({ gitBashActive, inlinePatched, skillsDir, hostExtras, opsPresent, peerPwshTool, era }),
+    plugins: pluginsFor({ gitBashActive, inlinePatched, skillsDir, hostExtras, peerPwshTool, era }),
   }
   return ctx.agentPresets.register(definition)
 }
@@ -519,9 +482,7 @@ async function runDeclarativeEra(ctx, coverage, era = 'legacy') {
   // Boot-once probe (same lifecycle as hostExtras): the bundle patch rows are
   // in the loader by plugin-mount time, and a plugin install/uninstall
   // restarts the host anyway, so there is no live path that would stale it.
-  const opsProbe = await detectOpsPresence(ctx)
-  const opsPresent = opsProbe.present
-  const unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, opsPresent, peerPwshTool, era })
+  const unregister = await registerPreset(ctx, { gitBashActive, inlinePatched: coverage?.inlinePatched === true, skillsDir, hostExtras, peerPwshTool, era })
   const probedRows = [
     hostExtras.progressUpdates && 'progress-updates',
     hostExtras.timeContext && 'time-context',
@@ -530,7 +491,7 @@ async function runDeclarativeEra(ctx, coverage, era = 'legacy') {
     hostExtras.office && 'office',
   ].filter(Boolean)
   const rowsLabel = era === 'next' ? 'dsh 0.4.0-alpha.2 host rows' : era === 'modern' ? 'dsh 0.3.0-rc.1 host rows' : 'dsh 0.2.2-rc.5 host rows'
-  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (" + rowsLabel + ', workflow tool permanently off, matching the official ptc preset' + (gitBashActive ? ', Git Bash rows' : '') + (opsPresent ? ', dsh-ops 0.5.0 present — integration row mounted, pwsh row kept' : '')
+  console.log(TAG + " preset '" + PRESET_ID + "' registered declaratively (" + rowsLabel + ', workflow tool permanently off, matching the official ptc preset' + (gitBashActive ? ', Git Bash rows' : '')
     + (peerPwshTool ? ', peer pwsh switch ON — pwsh row kept' : '') + (probedRows.length ? ', optional rows: ' + probedRows.join(' + ') : '') + ')')
   ctx.effect(() => () => { void unregister() }, 'dsh-ptc-cordis-preset: declarative preset registration')
 }

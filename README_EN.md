@@ -63,7 +63,7 @@ One entry per language lives in the `LOCALES` table in `src/client.js` (each beh
 ```bash
 git clone https://github.com/KannaKuron/dsh-ptc-cordis-preset.git
 cd dsh-ptc-cordis-preset
-npm test   # node --test, 39 smoke tests (offline, no build; the count tracks npm test's own output)
+npm test   # node --test smoke tests (offline, no build; the count tracks npm test's own output)
 ```
 
 There is no build step: `src/index.js`, `src/composition.js` and `src/client.js` are the shipped artifacts.
@@ -76,29 +76,21 @@ With [dsh-gitbash-shell](https://github.com/KannaKuron/dsh-gitbash-shell) instal
 
 ### Composition and roster name follow the Git Bash side
 
-This plugin detects the peer's `gitBash` host capability service: with both installed it uses the Git Bash shape (`tool-bash` enabled, `tool-pwsh` disabled by default); without it, or on non-Windows hosts, it uses the default shape. The probe is bounded (1 s) at startup.
+This plugin detects the peer's `gitBash` host capability service (bounded 1 s probe at startup) and chooses the composition from the peer's shape:
 
-**Explicit dsh-ops 0.5.0+ integration**: with [dsh-ops](https://github.com/T-Auto/dsh-ops) 0.5.0 or newer installed, this plugin detects the single `dsh-ops` row (id and name `dsh-ops`, not disabled) and, only when present, appends the public integration entry to the `ptc-cordis` composition:
-
-```js
-{ preset: 'ptc-cordis', profile: 'ptc' }
-```
-
-It gives this preset ops' PTC file tools (resident `inspect_local_file`, `load_sdk` for the rest) while `shell:false` — no `ops_bash`, no official tool replacement; the shell channel stays with Git Bash. dsh-ops' built-in mode switches only match the official preset ids and `ptc-cordis` is not one of them, hence the explicit opt-in. The opt-in recognises only the single row whose id and name are both `dsh-ops` and that is not disabled; component rows do not participate. Without dsh-ops the row is absent. The existing `tool-pwsh` dedup/yield logic is unchanged (`opsPresent` still has the same weight as the peer switch).
-
-**dsh-ops 0.5.3+ compatibility**: 0.5.3 adds a fifth built-in mode, `OPS (PTC)` (`ops-ptc`), and by default makes it the default preset for new sessions (`global.forceDefaultOpsPtc` defaults to true and writes `agent-preset-registry.selectedDefault`). This changes only the default selection for new sessions; it does not affect this plugin's `ptc-cordis` registration or the `dsh-ops/integration` contract (`profile:'ptc'`), and `PTC 创造模式` remains selectable in the mode picker. To keep the previous default, turn off `forceDefaultOpsPtc` in the dsh-ops settings card.
-
-**Roster display name**: while Git Bash is active the entry reads **`PTC 创造模式 · Git Bash`** with `(Shell 使用 Git Bash)` appended to the description; otherwise it stays `PTC 创造模式`. `assets/preset.gitbash.yml`'s `name:` is the **single source of truth** for the name, and a smoke test locks the two together.
+- **`inlinePatched: true` (the current dsh-gitbash-shell inline-patch shape)**: uses the official win32 shape — on Windows `tool-bash` is off and `tool-pwsh` on, so the peer's inline patch fires on "pwsh yes / bash no" and provides its private Git Bash tool. The roster name stays `PTC 创造模式` (every official preset already runs Git Bash through the peer, so the `· Git Bash` suffix no longer distinguishes anything).
+- **Git Bash active without `inlinePatched` (older peer)**: uses the Git Bash shape — `tool-bash` enabled and `tool-pwsh` disabled by default; if the peer reports the user turned `pwshTool` on by hand (`peerPwshTool`), `tool-pwsh` is kept. The entry reads **`PTC 创造模式 · Git Bash`** with `(Shell 使用 Git Bash)` appended to the description; `assets/preset.gitbash.yml`'s `name:` is the **single source of truth** for the name, and a smoke test locks the two together.
+- **Peer absent or non-Windows**: uses the default shape.
 
 ### The published `ptcCordisPreset` capability
 
 At startup this plugin publishes:
 
 ```js
-{ id: 'ptc-cordis', gitBashActive: true /* false on the non-Git-Bash side */ }
+{ id: 'ptc-cordis', gitBashActive: true /* false on the non-Git-Bash side */, inlinePatched: false /* forwards the peer's inline-patch shape */ }
 ```
 
-The peer uses it to decide that this preset already covers Creation mode on Git Bash, and therefore stops registering its own `创造模式 · Git Bash` while the user's dedupe switch is on. The value is final when published (the probe finishes first), and the service is published on hosts without the peer too (`gitBashActive: false`).
+The peer uses it to decide that this preset already covers Creation mode on Git Bash, and therefore stops registering its own `创造模式 · Git Bash` while the user's dedupe switch is on; `inlinePatched` forwards the peer's inline-patch shape as-is. The value is final when published (the probe finishes first), and the service is published on hosts without the peer too (`gitBashActive: false`).
 
 ### The shared dedupe switch on the settings card
 
@@ -118,6 +110,7 @@ This plugin's settings card carries **「与 dsh-gitbash-shell 去重」**:
 - **State across calls**: a regular-policy `run_code` call passes `stateOwner` (the Agent), so each live owner keeps one resident process (default 512 MiB V8 heap limit). Later calls from the same session continue with the variables, functions and imported modules from the previous call.
 - **Temporary process**: one-off sandbox escalation and nested regular-policy calls under a shared active PTC runtime omit `stateOwner`; they run in a temporary process and do not inherit the outer call's retained state. A sandbox upgrade clears in-memory state with the temporary environment.
 - **Boundaries**: under strict REPL semantics, redeclaring the same `let` / `const` / `class` name and a top-level `return` are rejected; write programs as statement blocks.
+- **Paths**: Node fs/path calls inside programs use Windows native paths (drive-letter or UNC) or cwd-relative paths; this plugin does not rewrite path guidance, translate path arguments, or require a `/c/...` dialect.
 
 ## Acknowledgements & license
 

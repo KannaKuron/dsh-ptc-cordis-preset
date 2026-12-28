@@ -99,25 +99,17 @@ const PLAN_SECTION = `You are in plan mode. Stay in plan mode until the user app
  *   route keys on. When the flag is set, use the official win32 shape (bash
  *   off, pwsh on) so the peer's inline route fires. Peers that omit the field
  *   get the Git Bash shape.
- * @param {boolean} [input.opsPresent] - a dsh-ops stack (the single `dsh-ops`
- *   row) is mounted and enabled in this profile. An unlisted preset is left
- *   completely alone, so this preset gains no ops tooling until this
- *   composition mounts the public `dsh-ops/integration` entry itself. When
- *   present, one integration row is added for `ptc-cordis` (profile `ptc`:
- *   resident ops file tools plus discovery, no shell, official tools
- *   untouched). Without it nothing changes.
  * @param {'legacy'|'modern'|'next'} [input.era] - the probed host generation
  *   (0.2.2 line, 0.3.0 line or 0.4.0 line). Defaults to 'legacy' when the
  *   probe resolves no generation marker, so the 0.2.2 row mirror stays the
  *   fallback.
  * @param {boolean} [input.peerPwshTool] - the peer's
  *   `gitBash.pwshToolEnabled` flag: the masking layer's verdict that the user turned the official pwsh row ON by hand.
- *   This is the same "the row is worth keeping" signal as `opsPresent` and
- *   releases the disablement the same way. Peers that omit the field are
- *   treated as false.
+ *   The row stays disabled by default while Git Bash is active. Peers that
+ *   omit the field are treated as false.
  * @returns {object[]} the declarative plugins list.
  */
-export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, hostExtras = {}, opsPresent = false, peerPwshTool = false, era = 'legacy' }) {
+export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, hostExtras = {}, peerPwshTool = false, era = 'legacy' }) {
   const win = typeof process !== 'undefined' && process.platform === 'win32'
   // Generation switches in this file: 'modern' and 'next' share the renamed
   // executor/document/skill rows and the bare tool-fs; 'next' additionally
@@ -131,11 +123,8 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
   // win32 shape so the route can fire; other peers get the Git Bash shape.
   const routeB = gitBashActive && inlinePatched === true
   const bashDisabled = routeB ? win : (gitBashActive ? false : win)
-  // The peer's `gitBash.pwshToolEnabled` flag is the masking layer's verdict that the user turned the official pwsh row ON
-  // by hand. That is the same "the row is worth keeping" signal as dsh-ops
-  // presence, so it releases the disablement the same way; peers that omit
-  // the field are treated as false.
-  const pwshDisabled = routeB ? !win : (gitBashActive && !opsPresent && !peerPwshTool ? true : !win)
+  // A user-enabled peer flag keeps the official row available.
+  const pwshDisabled = routeB ? !win : (gitBashActive && !peerPwshTool ? true : !win)
   // The host PTC executor row is generation-specific (tool-executor-ptc on
   // 0.2.2-rc.5, tool-registry-ptc on the 0.3.0 line and later). Subagent
   // `modelSelection` + `modelDiscovery`, list_agents folded into the control
@@ -277,14 +266,6 @@ export function pluginsFor({ gitBashActive, inlinePatched = false, skillsDir, ho
     ...(registryEra
       ? [{ id: 'tool-registry-ptc', name: '@deepseek-ai/dsh-tool-registry-ptc' }]
       : [{ id: 'tool-executor-ptc', name: '@deepseek-ai/dsh-tool-executor-ptc' }]),
-    // dsh-ops 0.5.0 leaves custom presets alone until they opt in. Mount the
-    // public integration entry for THIS preset: PTC file tools + discovery,
-    // no shell, official tools kept. The preset id must match the registration.
-    ...(opsPresent ? [{
-      id: 'dsh-ops-integration',
-      name: 'dsh-ops/integration',
-      config: { preset: 'ptc-cordis', profile: 'ptc' },
-    }] : []),
     // The self-referential Cordis toolset, bare like the shipped 'cordis'
     // preset (host-plane runner); duplicate provider registration across
     // cordis-mode sessions is handled by the inspect-registry shim in index.js.
