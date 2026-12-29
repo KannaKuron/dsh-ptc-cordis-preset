@@ -4,6 +4,9 @@
 
 [简体中文](README.md) | English
 
+> [!IMPORTANT]
+> **Discontinued — no further releases.** As of DSH **0.4.1-alpha.1**, the official bundle removed the built-in Creator mode (`cordis`) and folded its signature capability, read-only runtime inspection (`cordis_inspect` / `tool-cordis`), into Agent Mode (the `ptc` preset); `run_code` composition (`tool-registry-ptc`), the `dsh-doc` skill, `plugin_manager` / `plugin_market` and the new `tool-cua` row already live there. The "PTC × Creation" cell this plugin existed to fill is therefore covered upstream — and this plugin is still pinned to the 0.4.0-alpha.2 row set (missing `tool-cua` and other 0.4.1 additions), so installing it now only gives you a stale copy of the official preset. Its other differentiator, Git Bash integration via `dsh-gitbash-shell`, is also covered for all official presets by that plugin's inline patching. **Use the official Agent Mode instead; users on older DSH (< 0.4.1) who need this combination can keep using the published v0.34.0.**
+
 > Creation mode on top of PTC mode — the missing fourth combination for [DeepSeek Harness (DSH)](https://www.npmjs.com/package/@deepseek-ai/dsh): **Code Mode tool composition × creation capabilities**.
 
 DSH ships Standard (`standard`), PTC (`ptc` — Standard plus Code Mode SDK tool presentation, where multi-step operations compose into one program), Minimal (`minimal`), and Creation (`cordis` — Standard plus read-only runtime inspection and preset-authoring guidance). It also ships Chat (`chat`).
